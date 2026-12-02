@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <created>2026-12-02T00:00:00Z</created>
+    <modified>2026-12-02T00:00:00Z</modified>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_images>
+    <image id="track-image"><init_from>arena_track.png</init_from></image>
+  </library_images>
+  <library_effects>
+    <effect id="track-effect">
+      <profile_COMMON>
+        <newparam sid="track-surface">
+          <surface type="2D"><init_from>track-image</init_from></surface>
+        </newparam>
+        <newparam sid="track-sampler">
+          <sampler2D><source>track-surface</source></sampler2D>
+        </newparam>
+        <technique sid="common">
+          <lambert>
+            <ambient><color>1 1 1 1</color></ambient>
+            <diffuse><texture texture="track-sampler" texcoord="UVSET0"/></diffuse>
+          </lambert>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_materials>
+    <material id="track-material" name="KRPY_Track">
+      <instance_effect url="#track-effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="track-plane" name="track_plane">
+      <mesh>
+        <source id="track-positions">
+          <float_array id="track-positions-array" count="12">-1.65 -2.2 0  1.65 -2.2 0  1.65 2.2 0  -1.65 2.2 0</float_array>
+          <technique_common>
+            <accessor source="#track-positions-array" count="4" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="track-normals">
+          <float_array id="track-normals-array" count="3">0 0 1</float_array>
+          <technique_common>
+            <accessor source="#track-normals-array" count="1" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="track-uvs">
+          <float_array id="track-uvs-array" count="8">0 0  1 0  1 1  0 1</float_array>
+          <technique_common>
+            <accessor source="#track-uvs-array" count="4" stride="2">
+              <param name="S" type="float"/><param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="track-vertices">
+          <input semantic="POSITION" source="#track-positions"/>
+        </vertices>
+        <triangles material="TRACK" count="2">
+          <input semantic="VERTEX" source="#track-vertices" offset="0"/>
+          <input semantic="NORMAL" source="#track-normals" offset="1"/>
+          <input semantic="TEXCOORD" source="#track-uvs" offset="2" set="0"/>
+          <p>0 0 0  1 0 1  2 0 2   0 0 0  2 0 2  3 0 3</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="arena-scene">
+      <node id="arena-node">
+        <instance_geometry url="#track-plane">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="TRACK" target="#track-material">
+                <bind_vertex_input semantic="UVSET0" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#arena-scene"/></scene>
+</COLLADA>

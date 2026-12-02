@@ -24,19 +24,6 @@
 -->
 <robot name="Untitled">
 
-    <!-- ===================== COLOURS ===================== -->
-    <material name="c_arm">          <color rgba="0.96 0.42 0.42 1" /></material>  <!-- sensor bar + truss arm -->
-    <material name="c_pcb">          <color rgba="0.96 0.72 0.12 1" /></material>  <!-- main yellow board -->
-    <material name="c_motors">       <color rgba="0.92 0.30 0.34 1" /></material>
-    <material name="c_battery">      <color rgba="0.12 0.45 0.90 1" /></material>
-    <material name="c_fan_housing">  <color rgba="0.30 0.50 0.95 0.6" /></material>  <!-- translucent blue -->
-    <material name="c_fan_impeller"> <color rgba="0.85 0.10 0.10 1" /></material>
-    <material name="c_fan_base">     <color rgba="0.85 0.12 0.12 1" /></material>
-    <material name="c_nano_board">   <color rgba="0.80 0.84 0.90 1" /></material>
-    <material name="c_black">        <color rgba="0.10 0.10 0.10 1" /></material>
-    <material name="c_gold">         <color rgba="0.85 0.65 0.13 1" /></material>
-    <material name="c_silver">       <color rgba="0.72 0.73 0.76 1" /></material>
-
     <!-- ===================== BASE ===================== -->
     <!-- Root frame: centre of the wheel axle, +x pointing to the sensor bar -->
     <link name="base_link" />
@@ -55,63 +42,105 @@
             <inertia ixx="2.70721052e-05" iyy="1.46734543e-04" izz="1.71141810e-04"
                      ixy="-1.06437045e-06" iyz="-6.15719036e-08" ixz="-4.31754903e-06" />
         </inertial>
-        <!-- The body mesh was split into one STL per colour (meshes/base_<part>.stl).
-             All parts share the original mesh frame, so they use the same origin
-             and together are identical to the old meshes/base_link.stl. -->
+        <!-- Visual meshes share the original CAD origin.
+             Define colors on each visual so every material survives URDF conversion to SDF. -->
         <visual name="base_arm_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_arm.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_arm" />
+            <material name="c_arm">
+                <color rgba="0.464 0.084 0.084 1" />
+            </material>
         </visual>
         <visual name="base_pcb_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
-            <geometry><mesh filename="meshes/base_pcb.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_pcb" />
+            <geometry><mesh filename="meshes/base_pcb_white.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_pcb">
+                <color rgba="0.684 0.684 0.676 1" />
+            </material>
         </visual>
         <visual name="base_motors_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
-            <geometry><mesh filename="meshes/base_motors.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_motors" />
+            <geometry><mesh filename="meshes/base_motors_red.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_motors">
+                <color rgba="0.488 0.088 0.080 1" />
+            </material>
+        </visual>
+        <visual name="base_motor_couplers_visual">
+            <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
+            <geometry><mesh filename="meshes/base_motor_couplers.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_gold">
+                <color rgba="0.576 0.428 0.172 1" />
+            </material>
         </visual>
         <visual name="base_battery_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_battery.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_battery" />
+            <material name="c_battery">
+                <color rgba="0.104 0.328 0.440 1" />
+            </material>
         </visual>
         <visual name="base_fan_housing_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_fan_housing.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_fan_housing" />
+            <material name="c_fan_housing">
+                <color rgba="0.060 0.136 0.456 0.72" />
+            </material>
         </visual>
         <visual name="base_fan_impeller_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
-            <geometry><mesh filename="meshes/base_fan_impeller.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_fan_impeller" />
+            <geometry><mesh filename="meshes/base_fan_hub.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_fan_impeller">
+                <color rgba="0.496 0.099 0.090 1" />
+            </material>
+        </visual>
+        <visual name="base_fan_support_visual">
+            <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
+            <geometry><mesh filename="meshes/base_fan_support.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_fan_support">
+                <color rgba="0.052 0.128 0.408 1" />
+            </material>
         </visual>
         <visual name="base_fan_base_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_fan_base.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_fan_base" />
+            <material name="c_fan_base">
+                <color rgba="0.096 0.100 0.108 1" />
+            </material>
         </visual>
         <visual name="base_nano_board_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_nano_board.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_nano_board" />
+            <material name="c_nano_board">
+                <color rgba="0.058 0.084 0.088 1" />
+            </material>
         </visual>
         <visual name="base_black_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_black.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_black" />
+            <material name="c_black">
+                <color rgba="0.070 0.074 0.078 1" />
+            </material>
         </visual>
         <visual name="base_gold_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_gold.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_gold" />
+            <material name="c_gold">
+                <color rgba="0.576 0.428 0.172 1" />
+            </material>
         </visual>
         <visual name="base_silver_visual">
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
-            <geometry><mesh filename="meshes/base_silver.stl" scale="0.001 0.001 0.001" /></geometry>
-            <material name="c_silver" />
+            <geometry><mesh filename="meshes/base_silver_hardware.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_silver">
+                <color rgba="0.608 0.619 0.637 1" />
+            </material>
+        </visual>
+        <visual name="base_rear_pcb_visual">
+            <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
+            <geometry><mesh filename="meshes/base_rear_pcb.stl" scale="0.001 0.001 0.001" /></geometry>
+            <material name="c_rear_pcb">
+                <color rgba="0.088 0.232 0.120 1" />
+            </material>
         </visual>
 
         <!-- The body mesh is NOT used for collision: its underside sits at the same
@@ -160,10 +189,19 @@
         <visual name="right_wheel_1_visual">
             <origin xyz="0.0251530744 -0.0103999985 -0.0612858878" rpy="1.5707963268 -0.000674994428 3.14159265359" />
             <geometry>
-                <mesh filename="meshes/right_wheel_1.stl" scale="0.001 0.001 0.001" />
+                <mesh filename="meshes/right_wheel_1_tire.stl" scale="0.001 0.001 0.001" />
             </geometry>
-            <material name="wheel_material">
-                <color rgba="0.08 0.08 0.08 1" />
+            <material name="wheel_tire_material">
+                <color rgba="0.092 0.095 0.102 1" />
+            </material>
+        </visual>
+        <visual name="right_wheel_1_hub_visual">
+            <origin xyz="0.0251530744 -0.0103999985 -0.0612858878" rpy="1.5707963268 -0.000674994428 3.14159265359" />
+            <geometry>
+                <mesh filename="meshes/right_wheel_1_hub.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="wheel_hub_material">
+                <color rgba="0.620 0.632 0.644 1" />
             </material>
         </visual>
         <collision name="right_wheel_1_collision">
@@ -185,10 +223,19 @@
         <visual name="left_wheel_1_visual">
             <origin xyz="0.0251530767 0.0103999985 -0.0548591165" rpy="-1.5707963268 0.000674994428 3.14159265359" />
             <geometry>
-                <mesh filename="meshes/left_wheel_1.stl" scale="0.001 0.001 0.001" />
+                <mesh filename="meshes/left_wheel_1_tire.stl" scale="0.001 0.001 0.001" />
             </geometry>
-            <material name="wheel_material">
-                <color rgba="0.08 0.08 0.08 1" />
+            <material name="wheel_tire_material">
+                <color rgba="0.092 0.095 0.102 1" />
+            </material>
+        </visual>
+        <visual name="left_wheel_1_hub_visual">
+            <origin xyz="0.0251530767 0.0103999985 -0.0548591165" rpy="-1.5707963268 0.000674994428 3.14159265359" />
+            <geometry>
+                <mesh filename="meshes/left_wheel_1_hub.stl" scale="0.001 0.001 0.001" />
+            </geometry>
+            <material name="wheel_hub_material">
+                <color rgba="0.620 0.632 0.644 1" />
             </material>
         </visual>
         <collision name="left_wheel_1_collision">

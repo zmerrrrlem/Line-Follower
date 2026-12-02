@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="936" height="1249" viewBox="0 0 936 1249">
+  <title>Arena KRPY – Lintasan Merah</title>
+  <desc>Separuh kiri Track 2 berukuran 3,3 × 4,4 m.</desc>
+  <defs>
+    <path id="marker" d="M-13 0 C-13-4-10-7.3-5.5-7.3 C1-7.3 11-2 16 0                          C8 3 0 7.3-5.5 7.3 C-10 7.3-13 4-13 0Z"/>
+    <g id="track" fill="none" stroke="#000" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="miter">
+      <!-- START, rangkaian segitiga, dan lingkaran luar -->
+      <rect x="815" y="165" width="46" height="46" fill="#080808" stroke="none"/>
+      <path d="M828 187H756L690 224V151L723 170                M690 187L623 151V224L656 205                M623 187L556 224V151L589 170                M556 187L490 151V224L523 205                M490 189H408 M408 152H443V114"/>
+      <path d="M408 135H365C346 135 334 150 334 170                C334 191 346 207 365 207H408Z"/>
+      <circle cx="325" cy="171" r="6"/>
+      <path d="M319 171H244Q241 171 241 167                A87.5 87.5 0 0 0 106 91L129 122                M184 200L207 232Q181 249 154 249V422"/>
+      <circle cx="154.5" cy="162.5" r="48.5"/>
+      <!-- Kapasitor dan kumparan di tepi -->
+      <path stroke-linecap="butt" d="M125 422H183 M125 435H183"/>
+      <path d="M154 435V505                C124 511 135 526 158 532 C177 535 189 522 158 517                C129 514 128 535 154 542 C179 550 190 533 158 533                C126 533 128 551 154 558 C180 565 189 548 158 550                C129 552 130 569 154 576V656                C124 663 135 679 158 682 C178 685 189 672 158 669                C128 668 128 687 154 692 C180 698 189 683 158 685                C126 687 131 703 154 708 C179 714 188 698 158 701                C129 704 130 721 154 727V734"/>
+      <path stroke-dasharray="9 5" stroke-linecap="butt" d="M154 734V832"/>
+      <!-- INSPIRE -->
+      <path d="M154 299C154 327 176 349 207 349H344 M298 290V395                M344 395V315Q344 303 356 303H379Q391 303 391 315V395H479                V366Q479 348 461 348H440V317Q440 301 455 301H560                Q575 301 575 316V334Q575 346 562 346H528 M528 301V394                M575 324H624 M624 298V381Q624 390 633 390H661Q670 390 670 381                V301H710Q722 301 722 313V333Q722 346 710 346H670"/>
+      <path stroke-dasharray="10 5" stroke-linecap="butt" d="M709 345C719 350 722 384 743 389Q755 391 769 389"/>
+      <path d="M815 301H779Q769 301 769 311V389 M769 345H815                M778 389H795Q815 389 815 403V425 M815 504V550Q815 558 806 558H677"/>
+      <path fill="#000" stroke="none" d="M792 425h20v15h-20z m26 0h20v15h-20z                M792 447h20v15h-20z m26 0h20v15h-20z                M792 469h20v14h-20z m26 0h20v14h-20z                M792 490h20v15h-20z m26 0h20v15h-20z"/>
+      <!-- 2026, putaran, dan rangkaian heksagon -->
+      <path d="M306 476H367Q378 476 378 487V516 M419 516H309V550                Q309 559 320 559H377 M280 559H320 M467 558H622                M563 558Q554 558 554 549V516H716Q731 516 731 530V558                M551 476H612Q623 476 623 487V516                M733 473H679Q665 473 665 487V545Q665 558 678 558"/>
+      <circle cx="467" cy="511" r="47.5"/>
+      <path stroke-dasharray="10 5" stroke-linecap="butt" d="M281 559H257Q243 559 243 573V619"/>
+      <path stroke-linecap="butt" d="M243 617L267 603L292 618V646L267 660L243 646Z                M243 646L267 660V690L243 704L218.5 690V661Z                M292 646L316 660V690L292 704L267 690V660Z                M243 704L267 690L292 704V732L267 747L243 732Z"/>
+      <!-- Jalur dengan kontras terbalik -->
+      <path d="M316 675H401 M648 675H739"/>
+      <rect x="401" y="608" width="247" height="105" fill="#080808" stroke="none"/>
+      <rect x="405" y="612" width="239" height="97" stroke="#161616" stroke-width="1.2"/>
+      <path stroke="#fff" stroke-linecap="butt" d="M401 675H419L445 646L471.5 676                L498 646L524.5 676L551 646L578 676L604.5 646L630 675H648"/>
+      <!-- Gelombang, segitiga, dan sambungan ke bidang tengah -->
+      <path d="M243 732V871                M243 803Q243 822 263 822H307                C321 801 343 808 347 831C350 848 374 847 381 831                C386 818 381 793 398 787C410 783 421 796 421 814                C421 847 428 876 442 875C457 874 461 849 461 823                C461 798 469 773 480 773C492 773 500 800 500 827                C500 852 505 874 520 875C536 875 539 842 539 814                C539 798 547 787 558 787C578 788 574 818 580 831                C586 849 608 848 613 832C617 807 639 802 653 822H686                M686 744V837L758 790.5Z M637 766H686"/>
+      <path stroke-dasharray="10 5" stroke-linecap="butt" d="M759 790.5H859"/>
+      <!-- Ground, resistor, rangkaian bawah, dan jalur putus-putus -->
+      <path d="M214 871H272 M221 881.5H265 M228 891.5H258"/>
+      <path stroke-linecap="butt" d="M243 913V985 M224.5 985H261.5V1057H224.5Z                M243 1057V1137Q243 1153.5 260 1153.5H302V1090H347V971                Q347 958 359 958H378Q390 958 390 971V1057 M390 988H432                M433 958V1045Q433 1057 445 1057H464Q476 1057 476 1045V958                M476 988H518 M518 1057V971Q518 958 530 958H549                Q561 958 561 971V1099Q561 1115 576 1115H604                M850 1115H876Q890 1115 890 1102V1027Q890 1013 876 1013H793                M793 956H880Q893.5 956 893.5 942V907"/>
+      <rect x="603" y="1084" width="247.5" height="62" fill="#080808" stroke="none"/>
+      <path stroke="#fff" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="butt" d="M614 1091H841 M614 1139H841"/>
+      <path stroke="#fff" stroke-width="6" stroke-dasharray="31 15.5" stroke-linecap="butt" d="M618 1115H838"/>
+      <circle cx="659" cy="984.5" r="28.5"/>
+      <circle cx="793.5" cy="984.5" r="28.5"/>
+      <circle cx="726.5" cy="975.5" r="36" stroke-dasharray="11 7" stroke-linecap="butt"/>
+      <g fill="currentColor" stroke="none">
+        <circle cx="443" cy="113.5" r="7.3"/>
+        <circle cx="298.5" cy="291" r="8.5"/>
+        <circle cx="154.5" cy="832.5" r="7.3"/>
+        <circle cx="739.5" cy="675" r="7.3"/>
+        <circle cx="636.5" cy="766.5" r="7.3"/>
+        <use xlink:href="#marker" transform="translate(111 275.5)"/>
+        <use xlink:href="#marker" transform="translate(443 243) rotate(-90)"/>
+        <use xlink:href="#marker" transform="translate(597.5 269) rotate(90)"/>
+        <use xlink:href="#marker" transform="translate(263 533)"/>
+        <use xlink:href="#marker" transform="translate(769 601.5) rotate(-90)"/>
+        <use xlink:href="#marker" transform="translate(288 789) rotate(180)"/>
+        <use xlink:href="#marker" transform="translate(841 1054)"/>
+        <use xlink:href="#marker" transform="translate(343 1132) rotate(180)"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="936" height="1249" fill="#fff"/>
+  <rect x="28.5" y="29" width="901.5" height="1191" fill="none" stroke="#000" stroke-width="5.8"/>
+  <use xlink:href="#track" color="#ed1824"/>
+  <rect x="858.5" y="742" width="62" height="167" fill="#080808"/>
+  <path d="M919 742V909" fill="none" stroke="#101010" stroke-width="1.2"/>
+  <g font-family="DejaVu Sans, sans-serif" font-size="13.5" font-weight="bold" text-anchor="middle">
+    <text fill="#ed1824" x="874" y="187" dy="4.8" transform="rotate(-90 874 187)">START</text>
+  </g>
+</svg>
