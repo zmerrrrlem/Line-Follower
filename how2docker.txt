@@ -1,0 +1,374 @@
+RUN THE LINE FOLLOWER IN DOCKER
+ROS 2 Humble/Fortress or Jazzy/Harmonic + Gazebo Sim
+================================================================================
+
+This guide builds a Docker image and runs the line-follower simulation on your
+desktop. The project is mounted at the SAME path inside and outside the
+container, so every path in the docs just works.
+
+Project path used in this guide:
+    /home/zmerrr/Line-Follower
+
+If your project lives somewhere else, replace that path below.
+
+Already have a working ROS 2 + Gazebo container?
+    Jump to "QUICK PATH" at the end of this file.
+
+CONTENTS
+    1. What you need
+    2. Allow the container to open windows
+    3. Create the Dockerfile
+    4. Build the image
+    5. Start the container
+    6. First commands inside the container
+    7. Check the setup
+    8. Run the simulation
+    9. Open a second terminal
+    10. Daily use
+    11. Stop and clean up
+    12. Troubleshooting
+
+
+1. WHAT YOU NEED
+--------------------------------------------------------------------------------
+On the HOST (your normal desktop):
+
+  * Linux with Docker. Test with:      docker run hello-world
+  * An X11 display. Test with:         echo "$DISPLAY"        (expected: :0)
+  * About 6 GB of free disk space for the image.
+
+Pick ONE ROS 2 / Gazebo combination. The project supports both:
+
+  ROS 2     Gazebo       Build arg               Gazebo CLI
+  --------  -----------  ----------------------  ----------
+  Humble    Fortress     ROS_DISTRO=humble       ign
+  Jazzy     Harmonic     ROS_DISTRO=jazzy        gz
+
+The examples below use Humble. For Jazzy, change `humble` to `jazzy` in the
+build command (STEP 4) and use `gz` instead of `ign` for Gazebo commands.
+
+
+2. ALLOW THE CONTAINER TO OPEN WINDOWS
+--------------------------------------------------------------------------------
+Run this on the HOST, in the same graphical session:
+
+    xhost +local:
+
+When you are finished for the day, revoke it:
+
+    xhost -local:
+
+If xhost says "unable to open display", run it from a desktop terminal (not
+SSH) and make sure DISPLAY is set.
+
+
+3. CREATE THE DOCKERFILE
+--------------------------------------------------------------------------------
+Run on the HOST:
+
+    cd /home/zmerrr/Line-Follower
+
+The easiest way is to paste this whole block into the terminal. It creates a
+file named `Dockerfile`:
+
+cat > Dockerfile <<'EOF'
+ARG ROS_DISTRO=humble
+FROM osrf/ros:${ROS_DISTRO}-desktop
+ARG ROS_DISTRO=humble
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ros-${ROS_DISTRO}-ros-gz \
+      ros-${ROS_DISTRO}-twist-mux \
+      ros-${ROS_DISTRO}-rqt-image-view \
+      ros-${ROS_DISTRO}-teleop-twist-keyboard \
+      python3-numpy \
+      mesa-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
+WORKDIR /home/zmerrr/Line-Follower
+CMD ["bash"]
+EOF
+
+Keep `EOF` at the start of its line, with no spaces before it.
+
+What the packages do:
+    ros-<distro>-ros-gz               Gazebo Sim + ros_gz_sim + ros_gz_bridge
+    ros-<distro>-twist-mux            picks turn / manual / line velocity
+    ros-<distro>-rqt-image-view       view the line camera image
+    ros-<distro>-teleop-twist-keyboard  optional keyboard driving
+    python3-numpy                     needed by line_sensor_node.py
+    mesa-utils                        glxinfo, for checking GPU acceleration
+
+
+4. BUILD THE IMAGE
+--------------------------------------------------------------------------------
+On the HOST, in the project folder:
+
+    # Humble / Fortress
+    docker build --build-arg ROS_DISTRO=humble -t line-follower:humble .
+
+    # OR Jazzy / Harmonic
+    docker build --build-arg ROS_DISTRO=jazzy -t line-follower:jazzy .
+
+The first build downloads Gazebo, so it can take a few minutes.
+Check that the image exists:
+
+    docker images | grep line-follower
+
+
+5. START THE CONTAINER
+--------------------------------------------------------------------------------
+On the HOST:
+
+    docker run -it --name line-follower \
+      --shm-size=1g \
+      -v /home/zmerrr/Line-Follower:/home/zmerrr/Line-Follower \
+      -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
+      -e DISPLAY="$DISPLAY" \
+      --device /dev/dri \
+      line-follower:humble
+
+Notes:
+  * The project is mounted at the same path inside and outside the container.
+  * `--device /dev/dri` passes the host GPU render nodes into the container.
+    On Intel/AMD GPUs this gives Gazebo hardware-accelerated OpenGL (Mesa).
+    It does NOT provide CUDA, and it is NOT enough for NVIDIA GPUs (see below).
+  * No /dev/dri on the host? Remove that line and add:
+        -e LIBGL_ALWAYS_SOFTWARE=1
+  * NVIDIA GPU? Install nvidia-container-toolkit on the host and use
+    `--gpus all` INSTEAD of `--device /dev/dri`. Do not add
+    LIBGL_ALWAYS_SOFTWARE in that case.
+  * If the name "line-follower" is already in use:
+        docker rm -f line-follower
+    then run the command again.
+  * The container runs as root. To avoid root-owned project files, add:
+        --user "$(id -u):$(id -g)" -e HOME=/tmp
+  * Built the Jazzy image? Replace `line-follower:humble` with
+    `line-follower:jazzy` at the end of the command.
+
+You are now at a bash prompt INSIDE the container.
+
+
+6. FIRST COMMANDS INSIDE THE CONTAINER
+--------------------------------------------------------------------------------
+Every new shell inside the container:
+
+    source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
+    export LF=/home/zmerrr/Line-Follower
+    cd "$LF"
+
+The image already sources ROS from /root/.bashrc, but running it explicitly is
+harmless and makes these instructions copy-paste safe.
+
+Tip: add the export line to /root/.bashrc if you like.
+
+
+7. CHECK THE SETUP
+--------------------------------------------------------------------------------
+Inside the container:
+
+    ros2 pkg prefix ros_gz_sim          # expected: /opt/ros/<your distro>
+    ros2 pkg prefix twist_mux           # expected: /opt/ros/<your distro>
+    test -f "$LF/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf" \
+      && echo "world OK"
+
+If "world OK" does not print, the project is not mounted at the expected path.
+
+Optional GPU check:
+
+    ls /dev/dri
+    # expected: card1 renderD128 (or similar) when --device /dev/dri is used
+
+    glxinfo -B | grep -E "OpenGL renderer|OpenGL version"
+    # expected: your Intel/AMD/NVIDIA GPU name, NOT "llvmpipe"
+
+"llvmpipe" means software rendering. Gazebo will still run, but slowly.
+
+
+8. RUN THE SIMULATION
+--------------------------------------------------------------------------------
+Inside the container, in a terminal:
+
+    ros2 launch "$LF/launch/spawn_line_follower.launch.py"
+
+What should happen:
+    1. A Gazebo window opens with the arena.
+    2. The robot `line_follower` is spawned on the red START line.
+    3. The launch terminal prints the bridge and node startup messages.
+    4. If the simulation is paused, press Play in the Gazebo window.
+
+Leave this terminal running.
+
+For driving, tuning, and reset commands, see:
+    Run_Line_Follower.txt
+
+
+9. OPEN A SECOND TERMINAL
+--------------------------------------------------------------------------------
+On the HOST, open another terminal:
+
+    docker exec -it line-follower bash
+
+Then inside it:
+
+    source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
+    export LF=/home/zmerrr/Line-Follower
+    cd "$LF"
+
+Use this terminal for ros2 topic/param commands while Gazebo keeps running in
+the first one.
+
+
+10. DAILY USE
+--------------------------------------------------------------------------------
+After the first setup, you do NOT need to rebuild.
+
+On the HOST:
+
+    xhost +local:
+    docker start -ai line-follower
+
+Inside the container:
+
+    source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
+    export LF=/home/zmerrr/Line-Follower
+    cd "$LF"
+    ros2 launch "$LF/launch/spawn_line_follower.launch.py"
+
+Second terminal on the HOST:
+
+    docker exec -it line-follower bash
+    source /opt/ros/humble/setup.bash
+    export LF=/home/zmerrr/Line-Follower
+    cd "$LF"
+
+
+11. STOP AND CLEAN UP
+--------------------------------------------------------------------------------
+In the launch terminal: press Ctrl+C.
+
+If Gazebo is still running, in the second terminal:
+
+    pkill -f "ign gazebo"        # Jazzy: pkill -f "gz sim"
+    pkill -f parameter_bridge
+    pkill -f twist_mux
+
+Exit the container:
+
+    exit
+
+On the HOST:
+
+    docker stop line-follower
+    xhost -local:
+
+The container is kept, so `docker start -ai line-follower` brings it back.
+To delete it completely:
+
+    docker rm line-follower
+    docker rmi line-follower:humble
+
+
+12. TROUBLESHOOTING
+--------------------------------------------------------------------------------
+docker: permission denied while trying to connect to the Docker daemon
+    -> Run with sudo, or add your user to the docker group:
+           sudo usermod -aG docker "$USER"
+       then log out and back in.
+
+Cannot open display / Authorization required / No protocol specified
+    -> On the HOST:  xhost +local:
+    -> Start the container with:
+           -e DISPLAY="$DISPLAY" -v /tmp/.X11-unix:/tmp/.X11-unix:rw
+    -> Still failing? Try:  xhost +si:localuser:root
+
+Gazebo window is black / "failed to create OpenGL context"
+    -> Intel/AMD: keep --device /dev/dri (the image uses Mesa).
+    -> NVIDIA: you need nvidia-container-toolkit on the host and `--gpus all`;
+       `--device /dev/dri` alone cannot load the NVIDIA driver.
+    -> No GPU at all: use  -e LIBGL_ALWAYS_SOFTWARE=1
+    -> Give the container enough shared memory:  --shm-size=1g
+
+Permission denied on /dev/dri/renderD128
+    -> If you used --user, also add:  --group-add render --group-add video
+    -> Or remove --device /dev/dri and use LIBGL_ALWAYS_SOFTWARE=1
+
+package 'ros_gz_sim' not found / 'ign gazebo' not found
+    -> The image was built without ros-<distro>-ros-gz.
+    -> Rebuild the image (STEP 4).
+
+package 'twist_mux' not found
+    -> The image was built without ros-<distro>-twist-mux.
+    -> Rebuild the image (STEP 4).
+
+World not found / spawn fails with "service not found"
+    -> Check the mount:
+           ls -l "$LF/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf"
+    -> The default world name is `arena_krpy_merah`.
+    -> If the project is mounted elsewhere, pass the path explicitly:
+           ros2 launch "$LF/launch/spawn_line_follower.launch.py" \
+             world:="$LF/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf" \
+             world_name:=arena_krpy_merah
+
+/line_camera/image is silent, /line_position is always nan
+    -> Press Play in the Gazebo window (the simulation may start paused).
+    -> Do NOT run server-only Gazebo (no GUI): the camera needs rendering.
+    -> Check the image:
+           ros2 run rqt_image_view rqt_image_view /line_camera/image
+    -> Headless machine? Use xvfb-run (see APPENDIX B).
+
+ros2 topic list is empty in the second terminal
+    -> Make sure you are in the same container:
+           docker exec -it line-follower bash
+    -> Source ROS in that shell:
+           source /opt/ros/humble/setup.bash      # or jazzy
+
+The robot does not move
+    -> Is /cmd_vel publishing?       ros2 topic echo /cmd_vel
+    -> Is line following enabled?    send /line_follow_enable true
+    -> Is Gazebo paused?             press Play
+    -> Manual commands must go to /cmd_vel_manual, not /cmd_vel.
+
+
+APPENDIX A - QUICK PATH: REUSE AN EXISTING CONTAINER
+--------------------------------------------------------------------------------
+If you already have a container with ROS 2, Gazebo Sim, twist_mux, rqt_image_view
+and teleop_twist_keyboard (for example `ros2_humble`), you can save it as an
+image instead of rebuilding.
+
+On the HOST:
+
+    docker stop ros2_humble
+    docker commit ros2_humble line-follower:humble
+
+    # If that container is Jazzy/Harmonic, tag it line-follower:jazzy instead.
+
+    docker run -it --name line-follower \
+      --shm-size=1g \
+      -v /home/zmerrr/Line-Follower:/home/zmerrr/Line-Follower \
+      -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
+      -e DISPLAY="$DISPLAY" \
+      --device /dev/dri \
+      line-follower:humble
+
+Then continue from STEP 6.
+
+
+APPENDIX B - HEADLESS (NO MONITOR / NO GPU)
+--------------------------------------------------------------------------------
+No monitor at all: run the launch under a virtual X server.
+
+Inside the container, install xvfb once:
+
+    apt-get update && apt-get install -y xvfb
+
+Then run:
+
+    LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x1024x24" \
+      ros2 launch "$LF/launch/spawn_line_follower.launch.py"
+
+Do NOT use "ign gazebo -s" or "gz sim -s" (server only): those do not render
+the camera, so /line_sensors and /line_position will stay empty.

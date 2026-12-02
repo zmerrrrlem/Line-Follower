@@ -23,9 +23,9 @@ line_pid:
     half_span: 0.03325        # 8 sensors, 9.5 mm spacing
 
     # Speed
-    base_speed: 3.0	      # m/s on a straight line
-    min_speed: 0.8            # m/s, lowest speed in a sharp curve
-    slow_gain: 0.8            # speed = base_speed * (1 - slow_gain * |error|)
+    base_speed: 0.12          # m/s on a straight line
+    min_speed: 0.04           # m/s, lowest speed in a sharp curve
+    slow_gain: 0.6            # speed = base_speed * (1 - slow_gain * |error|)
     max_angular: 2.5          # rad/s, limit of the PID output
 
     # Line lost (no sensor sees black)

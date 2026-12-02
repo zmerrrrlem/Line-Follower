@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Turn node (ROS 2 Jazzy).
+Turn node (ROS 2 Humble).
 
 Rotates the robot in place by a relative angle, then goes silent again.
 

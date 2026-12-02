@@ -18,9 +18,13 @@ Line-Follower/
 │   ├── line_sensor_node.py         # Node pembaca dan pengolah data sensor garis
 │   └── turn_node.py                # Node khusus untuk manuver belokan tajam atau persimpangan
 ├── worlds/
-│   ├── line_track.sdf              # File dunia/arena simulasi Gazebo
-│   └── track.png                   # Gambar tekstur lintasan garis pada lantai arena
+│   ├── Arena_KRPY_Separuh/          # Arena default (3,3 × 4,4 m)
+│   │   ├── arena_krpy_merah.sdf     # World Gazebo (world name: arena_krpy_merah)
+│   │   └── assets/                  # Tekstur & mesh lantai arena
+│   ├── line_track.sdf               # Arena alternatif (lintasan stadion)
+│   └── track.png                    # Gambar tekstur lintasan stadion
 ├── Run_Line_Follower.txt           # Catatan langkah-langkah dan perintah menjalankan program
+├── how2docker.txt                   # Panduan menjalankan simulasi di Docker
 ├── Untitled.urdf                   # Deskripsi fisik robot (link, joint, roda, dan sensor)
 └── README.md                       # Dokumentasi utama repositori
 ```
@@ -29,7 +33,7 @@ Line-Follower/
 Sebelum menginstal dan menjalankan proyek ini, pastikan perangkatmu sudah terpasang:
 - **Sistem Operasi:** Ubuntu Linux (disarankan versi 22.04 atau 24.04) dengan **ROS 2** (Humble atau Jazzy Jalisco):
   [Panduan Instalasi ROS 2](https://docs.ros.org/)
-- **Simulator Gazebo** (`ros_gz_sim` atau Gazebo Classic sesuai versi ROS 2 yang dipakai) dan `robot_state_publisher`
+- **Simulator Gazebo Sim** (`ros_gz_sim`, tersedia untuk Humble/Fortress dan Jazzy/Harmonic) dan `robot_state_publisher`. Proyek ini **tidak** memakai Gazebo Classic.
 - **Paket Pendukung ROS 2 (`twist_mux`, `xacro`, dll.):**
 
   ```bash
@@ -116,13 +120,21 @@ Opsi `--rebase` digunakan agar riwayat *commit* tetap lurus dan rapi tanpa membu
 
 ### 1. Menjalankan Simulasi Gazebo & Memunculkan Robot
 
-Gunakan file *launch* utama untuk membuka arena lintasan (`worlds/line_track.sdf`) sekaligus memunculkan model robot (`Untitled.urdf`)[cite: 3]:
+Gunakan file *launch* utama untuk membuka arena default (`worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf`) sekaligus memunculkan model robot (`Untitled.urdf`):
 
 ```bash
-ros2 launch line_follower spawn_line_follower.launch.py
+ros2 launch "$PWD/launch/spawn_line_follower.launch.py"
 ```
 
-*(Catatan: Jika kamu menjalankan file secara langsung dari folder hasil clone tanpa melalui struktur package `colcon`, ikuti urutan perintah manual yang tertera di dalam file `Run_Line_Follower.txt`.)*[cite: 3]
+*(Catatan: repositori ini belum memiliki `package.xml`, jadi `ros2 launch line_follower ...` belum bisa dipakai. Berikan path lengkap ke file launch, atau ikuti urutan perintah manual di `Run_Line_Follower.txt`.)*
+
+Untuk memakai arena stadion alternatif:
+
+```bash
+ros2 launch "$PWD/launch/spawn_line_follower.launch.py" \
+  world:="$PWD/worlds/line_track.sdf" world_name:=line_track \
+  x:=0.0 y:=-0.6 z:=0.02 yaw:=0.0
+```
 
 ### 2. Menjalankan Node Secara Terpisah (Untuk Debugging / Tuning)
 
@@ -130,15 +142,15 @@ Jika ingin menjalankan dan memantau masing-masing bagian program di terminal yan
 
 1. **Jalankan Node Sensor Garis (`line_sensor_node.py`):**
    ```bash
-   ros2 run line_follower line_sensor_node.py
+   python3 scripts/line_sensor_node.py --ros-args -p use_sim_time:=true
    ```
 2. **Jalankan Node Penanganan Belokan (`turn_node.py`):**
    ```bash
-   ros2 run line_follower turn_node.py
+   python3 scripts/turn_node.py --ros-args -p use_sim_time:=true
    ```
 3. **Jalankan Node Kendali PID (`line_pid.py`):**
    ```bash
-   ros2 run line_follower line_pid.py --ros-args --params-file config/line_pid.yaml
+   python3 scripts/line_pid.py --ros-args --params-file config/line_pid.yaml
    ```
 4. **Jalankan Twist Mux (Pengatur Prioritas Kecepatan):**
    ```bash
@@ -147,8 +159,8 @@ Jika ingin menjalankan dan memantau masing-masing bagian program di terminal yan
 
 ### 3. Mengatur Parameter PID & Prioritas Kecepatan
 
-- Buka dan ubah file `config/line_pid.yaml` untuk menyesuaikan nilai konstanta **Kp** (proporsional), **Ki** (integral), **Kd** (derivatif), serta kecepatan maju dasar robot[cite: 3].
-- Buka dan ubah file `config/twist_mux.yaml` untuk mengatur urutan prioritas perintah gerak antara kendali PID normal (`line_pid.py`), manuver belokan tajam (`turn_node.py`), dan kendali manual[cite: 3].
+- Buka dan ubah file `config/line_pid.yaml` untuk menyesuaikan nilai konstanta **Kp** (proporsional), **Ki** (integral), **Kd** (derivatif), serta kecepatan maju dasar robot.
+- Buka dan ubah file `config/twist_mux.yaml` untuk mengatur urutan prioritas perintah gerak antara kendali PID normal (`line_pid.py`), manuver belokan tajam (`turn_node.py`), dan kendali manual.
 
 ## Kontribusi
 
@@ -163,11 +175,11 @@ Jika ingin ikut mengembangkan proyek ini, silakan *fork* repositori ini atau bua
 ## Ucapan Terima Kasih
 
 - Terima kasih kepada komunitas *open-source* ROS 2 dan Gazebo atas perangkat lunak simulasi dan kendali robotika.
-- Terinspirasi dari struktur dokumentasi *workspace* robotika modular ROS 2[cite: 2].
+- Terinspirasi dari struktur dokumentasi *workspace* robotika modular ROS 2.
 
 ## Rencana Pengembangan (TODO)
 
-- [ ] Mengubah nama file `Untitled.urdf` menjadi nama yang lebih deskriptif (misalnya `line_follower.urdf`) beserta pembaruan di file *launch*[cite: 3].
-- [ ] Menambahkan file `package.xml` dan `CMakeLists.txt` / `setup.py` (jika belum tersedia) agar kompatibel penuh dengan standar `colcon build`.
-- [ ] Menghapus folder cache Python (`launch/__pycache__/`) dari repositori dan menambahkan file `.gitignore`[cite: 3].
+- [ ] Mengubah nama file `Untitled.urdf` menjadi nama yang lebih deskriptif (misalnya `line_follower.urdf`) beserta pembaruan di file *launch*.
+- [ ] Menambahkan file `package.xml` dan `CMakeLists.txt` / `setup.py` agar kompatibel penuh dengan standar `colcon build`.
+- [x] Menghapus folder cache Python (`__pycache__/`) dari repositori dan menambahkan file `.gitignore`.
 - [ ] Menambahkan antarmuka komunikasi serial ke mikrokontroler untuk pengujian pada robot fisik (hardware asli).

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Spawn the Line_Follower robot into a Gazebo Sim world (ROS 2 Jazzy).
+Spawn the Line_Follower robot into a Gazebo Sim world (ROS 2 Humble).
 
 Expected layout (the launch file lives in Line_Follower/launch/):
 
@@ -8,8 +8,10 @@ Expected layout (the launch file lives in Line_Follower/launch/):
     ├── Untitled.urdf
     ├── meshes/            (base_*.stl, left_wheel_1.stl, right_wheel_1.stl)
     ├── worlds/
-    │   ├── line_track.sdf
-    │   └── track.png
+    │   ├── Arena_KRPY_Separuh/    (default arena)
+    │   │   ├── arena_krpy_merah.sdf
+    │   │   └── assets/            (arena_floor.dae, arena_track.png)
+    │   └── line_track.sdf         (optional stadium track)
     ├── config/
     │   ├── twist_mux.yaml
     │   └── line_pid.yaml
@@ -37,21 +39,23 @@ How it works:
     and publishes the winner on /cmd_vel (see config/twist_mux.yaml).
 
 Usage:
-    source /opt/ros/jazzy/setup.bash
+    source /opt/ros/humble/setup.bash
     ros2 launch /full/path/to/spawn_line_follower.launch.py
     ros2 launch /full/path/to/spawn_line_follower.launch.py line_pid:=false turn_node:=false
 
-Requires:  sudo apt install ros-jazzy-twist-mux
+Requires:  sudo apt install ros-humble-twist-mux
 
 Arguments:
-    world       : World file for Gazebo (default: worlds/line_track.sdf). Can be a file
-                  name Gazebo knows about or an absolute path to your own world.
+    world       : World file for Gazebo
+                  (default: worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf).
+                  Can be a file name Gazebo knows about or an absolute path to
+                  your own world.
                   NOTE: the world needs the Sensors system for the line camera.
-    world_name  : Name of the <world> inside that file (default: line_track).
+    world_name  : Name of the <world> inside that file (default: arena_krpy_merah).
                   Must match the name in the SDF, otherwise spawning fails.
     robot_name  : Name of the spawned entity (default: line_follower)
-    x, y, z     : Spawn position (default: 0 -0.6 0.02, on the bottom straight of the track)
-    yaw         : Spawn yaw in radians (default: 0, sensor bar facing +x)
+    x, y, z     : Spawn position (default: 1.135 1.541 0.02, red START line of the arena)
+    yaw         : Spawn yaw in radians (default: 3.141593, facing -x)
     line_sensors    : start scripts/line_sensor_node.py (default: true)
     line_pid        : start scripts/line_pid.py (default: true; it waits for /line_follow_enable)
     turn_node       : start scripts/turn_node.py (default: true; it is silent until /turn_deg)
@@ -90,13 +94,28 @@ def generate_launch_description():
     mux_config = os.path.join(config_dir, 'twist_mux.yaml')
     pid_config = os.path.join(config_dir, 'line_pid.yaml')
     worlds_dir = os.path.join(robot_dir, 'worlds')
-    default_world = os.path.join(worlds_dir, 'line_track.sdf')
+    arena_dir = os.path.join(worlds_dir, 'Arena_KRPY_Separuh')
+    arena_assets_dir = os.path.join(arena_dir, 'assets')
+    # Default world: <project>/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf
+    # On the host this is /home/zmerrr/Line-Follower/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf;
+    # in the container it follows wherever the project is mounted.
+    default_world = os.path.join(arena_dir, 'arena_krpy_merah.sdf')
 
-    # Let Gazebo find the track texture (and anything else next to the world file).
+    # Let Gazebo find the arena mesh/texture (and anything else in worlds/).
+    # GZ_SIM_RESOURCE_PATH is used by Gazebo Harmonic; IGN_GAZEBO_RESOURCE_PATH
+    # is kept as a fallback for older Ignition/Gazebo releases.
     resource_path = os.pathsep.join(
-        [p for p in [worlds_dir, robot_dir, os.environ.get('IGN_GAZEBO_RESOURCE_PATH', '')] if p]
+        [p for p in [
+            arena_dir,
+            arena_assets_dir,
+            worlds_dir,
+            robot_dir,
+            os.environ.get('GZ_SIM_RESOURCE_PATH', ''),
+            os.environ.get('IGN_GAZEBO_RESOURCE_PATH', ''),
+        ] if p]
     )
-    set_gz_resource_path = SetEnvironmentVariable('IGN_GAZEBO_RESOURCE_PATH', resource_path)
+    set_gz_resource_path = SetEnvironmentVariable('GZ_SIM_RESOURCE_PATH', resource_path)
+    set_ign_resource_path = SetEnvironmentVariable('IGN_GAZEBO_RESOURCE_PATH', resource_path)
 
     if not os.path.isfile(urdf_file):
         raise FileNotFoundError(f'URDF not found: {urdf_file}')
@@ -105,6 +124,8 @@ def generate_launch_description():
     for required in (sensor_file, pid_file, turn_file, mux_config, pid_config):
         if not os.path.isfile(required):
             raise FileNotFoundError(f'Missing file: {required}')
+    if not os.path.isfile(default_world):
+        raise FileNotFoundError(f'Default world not found: {default_world}')
 
     # Read the URDF and make the mesh paths absolute.
     with open(urdf_file, 'r') as f:
@@ -122,14 +143,14 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument('world', default_value=default_world,
                               description='Gazebo world file (name or absolute path)'),
-        DeclareLaunchArgument('world_name', default_value='line_track',
+        DeclareLaunchArgument('world_name', default_value='arena_krpy_merah',
                               description='Name of the <world> element inside the world file'),
         DeclareLaunchArgument('robot_name', default_value='line_follower',
                               description='Name of the spawned robot entity'),
-        DeclareLaunchArgument('x', default_value='0.0', description='Spawn X position'),
-        DeclareLaunchArgument('y', default_value='-0.6', description='Spawn Y position'),
+        DeclareLaunchArgument('x', default_value='1.135', description='Spawn X position'),
+        DeclareLaunchArgument('y', default_value='1.541', description='Spawn Y position'),
         DeclareLaunchArgument('z', default_value='0.02', description='Spawn Z position'),
-        DeclareLaunchArgument('yaw', default_value='0.0', description='Spawn yaw (rad)'),
+        DeclareLaunchArgument('yaw', default_value='3.141593', description='Spawn yaw (rad)'),
         DeclareLaunchArgument('line_sensors', default_value='true',
                               description='Start line_sensor_node.py (/line_sensors, /line_position)'),
         DeclareLaunchArgument('line_pid', default_value='true',
@@ -241,7 +262,7 @@ def generate_launch_description():
     delayed_sensors = TimerAction(period=6.0, actions=[line_sensor_node])
 
     return LaunchDescription(
-        [set_gz_resource_path]
+        [set_gz_resource_path, set_ign_resource_path]
         + args
         + [gazebo, robot_state_publisher, clock_bridge, twist_mux, delayed_spawn,
            delayed_sensors, delayed_behaviours]

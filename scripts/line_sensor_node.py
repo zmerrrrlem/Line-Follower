@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Line sensor array for the line follower (ROS 2 Jazzy).
+Line sensor array for the line follower (ROS 2 Humble).
 
 Turns the image of the downward-looking line camera into the readings of an
 N-sensor reflectance bar (like a QTR-8):

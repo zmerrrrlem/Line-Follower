@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-PID line follower (ROS 2 Jazzy).
+PID line follower (ROS 2 Humble).
 
     /line_position      (std_msgs/Float32)  <- line_sensor_node.py (m, + = line to the LEFT, nan = lost)
     /line_follow_enable (std_msgs/Bool)     <- true = follow the line, false = stop publishing
