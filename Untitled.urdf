@@ -48,7 +48,7 @@
             <origin xyz="0.0407051062 -0.0161456168 -0.00761921847" rpy="0 0 0" />
             <geometry><mesh filename="meshes/base_arm_wide.stl" scale="0.001 0.001 0.001" /></geometry>
             <material name="c_arm">
-                <color rgba="0.464 0.084 0.084 1" />
+                <color rgba="0.045 0.27 0.55 1" />
             </material>
         </visual>
         <visual name="base_pcb_visual">
@@ -282,200 +282,280 @@
     </gazebo>
 
     <!-- ===================== IR BAR GEOMETRY ===================== -->
-    <!-- Numbered from robot left to right with 9 mm spacing. Each frame marks
+    <!-- Numbered from the left wing to the right wing along the PCB. Each frame marks
          the optical center, with local -Z toward the floor. Reflectance is
          simulated by the IR16 node when that package is launched. -->
     <link name="ir_channel_01">
+        <visual name="ir_channel_01_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_01_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_01_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_01" />
-        <origin xyz="0.159 0.06750 -0.007" />
+        <origin xyz="0.0830 0.0813 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_02">
+        <visual name="ir_channel_02_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_02_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_02_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_02" />
-        <origin xyz="0.159 0.05850 -0.007" />
+        <origin xyz="0.0998 0.0794 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_03">
+        <visual name="ir_channel_03_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_03_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_03_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_03" />
-        <origin xyz="0.159 0.04950 -0.007" />
+        <origin xyz="0.1162 0.0749 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_04">
+        <visual name="ir_channel_04_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_04_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_04_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_04" />
-        <origin xyz="0.159 0.04050 -0.007" />
+        <origin xyz="0.1308 0.0664 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_05">
+        <visual name="ir_channel_05_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_05_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_05_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_05" />
-        <origin xyz="0.159 0.03150 -0.007" />
+        <origin xyz="0.1443 0.0561 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_06">
+        <visual name="ir_channel_06_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_06_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_06_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_06" />
-        <origin xyz="0.159 0.02250 -0.007" />
+        <origin xyz="0.1510 0.0414 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_07">
+        <visual name="ir_channel_07_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_07_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_07_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_07" />
-        <origin xyz="0.159 0.01350 -0.007" />
+        <origin xyz="0.1512 0.0245 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_08">
+        <visual name="ir_channel_08_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_08_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_08_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_08" />
-        <origin xyz="0.159 0.00450 -0.007" />
+        <origin xyz="0.1514 0.0075 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_09">
+        <visual name="ir_channel_09_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_09_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_09_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_09" />
-        <origin xyz="0.159 -0.00450 -0.007" />
+        <origin xyz="0.1514 -0.0075 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_10">
+        <visual name="ir_channel_10_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_10_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_10_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_10" />
-        <origin xyz="0.159 -0.01350 -0.007" />
+        <origin xyz="0.1512 -0.0245 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_11">
+        <visual name="ir_channel_11_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_11_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_11_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_11" />
-        <origin xyz="0.159 -0.02250 -0.007" />
+        <origin xyz="0.1510 -0.0414 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_12">
+        <visual name="ir_channel_12_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_12_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_12_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_12" />
-        <origin xyz="0.159 -0.03150 -0.007" />
+        <origin xyz="0.1443 -0.0561 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_13">
+        <visual name="ir_channel_13_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_13_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_13_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_13" />
-        <origin xyz="0.159 -0.04050 -0.007" />
+        <origin xyz="0.1308 -0.0664 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_14">
+        <visual name="ir_channel_14_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_14_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_14_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_14" />
-        <origin xyz="0.159 -0.04950 -0.007" />
+        <origin xyz="0.1162 -0.0749 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_15">
+        <visual name="ir_channel_15_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_15_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_15_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_15" />
-        <origin xyz="0.159 -0.05850 -0.007" />
+        <origin xyz="0.0998 -0.0794 -0.007" rpy="0 0 0" />
     </joint>
     <link name="ir_channel_16">
+        <visual name="ir_channel_16_pads">
+            <origin xyz="0 0 0.0042" />
+            <geometry><box size="0.0055 0.0042 0.0004" /></geometry>
+            <material name="c_ir_pad"><color rgba="0.86 0.66 0.29 1" /></material>
+        </visual>
         <visual name="ir_channel_16_housing">
-            <origin xyz="0 0 0.006" />
-            <geometry><box size="0.004 0.003 0.002" /></geometry>
+            <origin xyz="0 0 0.0054" />
+            <geometry><box size="0.003 0.004 0.002" /></geometry>
             <material name="c_ir_housing"><color rgba="0.12 0.14 0.16 1" /></material>
         </visual>
     </link>
     <joint name="ir_channel_16_joint" type="fixed">
         <parent link="base_link" />
         <child link="ir_channel_16" />
-        <origin xyz="0.159 -0.06750 -0.007" />
+        <origin xyz="0.0830 -0.0813 -0.007" rpy="0 0 0" />
     </joint>
 
     <!-- ===================== LINE SENSOR ARRAY ===================== -->
