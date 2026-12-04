@@ -14,8 +14,13 @@ Enable / disable:
     ros2 topic pub --once /line_follow_enable std_msgs/msg/Bool "{data: true}"
     ros2 topic pub --once /line_follow_enable std_msgs/msg/Bool "{data: false}"
 
-Tune at runtime:
-    ros2 param set /line_pid kp 1.5
+Tune at runtime, one gain at a time:
+    ros2 param set /line_pid ki 0.0
+    ros2 param set /line_pid kd 0.0
+    ros2 param set /line_pid kp 1.0
+
+Start with P, add a little D to damp oscillation, then add I only if a
+steady offset remains. The new gains apply on the next valid reading.
 
 Parameters: see config/line_pid.yaml
 """
@@ -24,8 +29,12 @@ import math
 
 import rclpy
 from geometry_msgs.msg import Twist
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.node import Node
 from std_msgs.msg import Bool, Float32
+
+
+GAIN_NAMES = ("kp", "ki", "kd")
 
 
 def clamp(x, lo, hi):
@@ -38,9 +47,15 @@ class LinePid(Node):
 
         p = self.declare_parameter
         self.enabled = p('start_enabled', False).value
-        self.kp = p('kp', 1.2).value
-        self.ki = p('ki', 0.0).value
-        self.kd = p('kd', 0.15).value
+        self.gains = (
+            p('kp', 1.2).value,
+            p('ki', 0.0).value,
+            p('kd', 0.15).value,
+        )
+        validation = self.validate_gains(self.get_parameters(GAIN_NAMES))
+        if not validation.successful:
+            raise ValueError(validation.reason)
+        self.add_on_set_parameters_callback(self.validate_gains)
         self.integral_limit = p('integral_limit', 0.5).value
         self.d_filter = p('d_filter', 0.3).value
         self.half_span = p('half_span', 0.03325).value
@@ -64,6 +79,18 @@ class LinePid(Node):
 
         self.get_logger().info(
             'Line PID ready (' + ('enabled' if self.enabled else 'disabled, send /line_follow_enable') + ')')
+
+    @staticmethod
+    def validate_gains(parameters):
+        for parameter in parameters:
+            if parameter.name in GAIN_NAMES:
+                gain = parameter.value
+                if not isinstance(gain, float) or not math.isfinite(gain) or gain < 0.0:
+                    return SetParametersResult(
+                        successful=False,
+                        reason=f"{parameter.name} must be a finite non-negative decimal number",
+                    )
+        return SetParametersResult(successful=True)
 
     # ------------------------------------------------------------------
     def reset(self):
@@ -100,6 +127,13 @@ class LinePid(Node):
             return
 
         self.lost_since = None
+        gains = tuple(parameter.value for parameter in self.get_parameters(GAIN_NAMES))
+        if gains != self.gains:
+            # Avoid carrying integral or derivative history into a new tune.
+            self.reset()
+            self.gains = gains
+        kp, ki, kd = self.gains
+
         error = clamp(msg.data / self.half_span, -1.5, 1.5)
         if abs(error) > 0.05:
             self.last_side = math.copysign(1.0, error)
@@ -107,14 +141,14 @@ class LinePid(Node):
         # ---- PID ----
         dt = 0.0 if self.prev_time is None else now - self.prev_time
         if dt > 0.0:
-            self.integral = clamp(self.integral + self.ki * error * dt,
+            self.integral = clamp(self.integral + ki * error * dt,
                                   -self.integral_limit, self.integral_limit)
             raw_d = (error - self.prev_error) / dt if self.prev_error is not None else 0.0
             self.d_term = self.d_filter * self.d_term + (1.0 - self.d_filter) * raw_d
         self.prev_error = error
         self.prev_time = now
 
-        w = self.kp * error + self.integral + self.kd * self.d_term
+        w = kp * error + self.integral + kd * self.d_term
         cmd.angular.z = clamp(w, -self.max_angular, self.max_angular)
         cmd.linear.x = max(self.min_speed,
                            self.base_speed * (1.0 - self.slow_gain * min(abs(error), 1.0)))
