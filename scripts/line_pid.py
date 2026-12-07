@@ -87,16 +87,22 @@ class PidMissionCore:
 
         self.half_span = float(cfg.get("half_span", HALF_SPAN))
         self.integral_limit = float(cfg.get("integral_limit", 0.5))
-        self.d_filter = float(cfg.get("d_filter", 0.78))
+        self.d_filter = float(cfg.get("d_filter", 0.80))
+        self.k_gyro = float(cfg.get("k_gyro", 0.12))
+        self.error_curve = float(cfg.get("error_curve", 0.35))
         self.base_speed = float(cfg.get("base_speed", 0.80))
-        self.min_speed = float(cfg.get("min_speed", 0.035))
-        self.slow_gain = float(cfg.get("slow_gain", 0.92))
+        self.min_speed = float(cfg.get("min_speed", 0.04))
+        self.slow_gain = float(cfg.get("slow_gain", 0.88))
         self.max_angular = float(cfg.get("max_angular", 5.0))
         self.angular_accel = float(cfg.get("angular_accel", 12.0))
         self.brake_decel = float(cfg.get("brake_decel", 1.10))
-        self.steering_tau = float(cfg.get("steering_tau", 0.060))
-        self.steering_deadband = float(cfg.get("steering_deadband", 0.012))
-        self.lateral_limit = float(cfg.get("lateral_limit", 0.98))
+        self.steering_tau = float(cfg.get("steering_tau", 0.070))
+        self.steering_deadband = float(cfg.get("steering_deadband", 0.015))
+        self.v_tau = float(cfg.get("v_tau", 0.070))
+        self.w_tau = float(cfg.get("w_tau", 0.050))
+        self.max_lin_accel = float(cfg.get("max_lin_accel", 1.40))
+        self.max_ang_accel = float(cfg.get("max_ang_accel", 9.0))
+        self.lateral_limit = float(cfg.get("lateral_limit", 0.92))
         self.wheel_speed = float(cfg.get("wheel_speed", 1.25))
         self.half_track = float(cfg.get("wheel_separation", 0.140)) / 2.0
         self.lost_timeout = float(cfg.get("lost_timeout", 2.5))
@@ -115,16 +121,22 @@ class PidMissionCore:
             self.gain_override = gains
             self.reset_pid_state()
 
-    def reset_pid_state(self):
+    def _soft_reset_pid_state(self):
         self.integral = 0.0
         self.prev_error = None
-        self.prev_time = None
         self.d_term = 0.0
-        self.steering = 0.0
         self.lost_since = None
+
+    def reset_pid_state(self):
+        self._soft_reset_pid_state()
+        self.prev_time = None
+        self.steering = 0.0
 
     def reset_all(self):
         self.reset_pid_state()
+        self.out_v = 0.0
+        self.out_w = 0.0
+        self.prev_shape_time = None
         self.ir_mask = np.zeros(CHANNEL_COUNT, dtype=bool)
         self.prev_y = 0.0
         self.last_side = 1.0
@@ -166,7 +178,7 @@ class PidMissionCore:
         self.hold_yaw = odom_yaw
         self.aligned_yaw = None
         self.aligned_ticks = 0
-        self.reset_pid_state()
+        self._soft_reset_pid_state()
 
         if idx >= len(self.steps):
             self.finished = True
@@ -257,15 +269,15 @@ class PidMissionCore:
             angular /= scale
         return linear, angular
 
-    def _pid_follow(self, now, y_pos, params, speed_cap=None):
+    def _pid_follow(self, now, y_pos, params, odom_w=0.0, speed_cap=None):
         error = clamp(y_pos / self.half_span, -1.5, 1.5)
         self.last_error = error
-        
+
         if abs(error) > 0.05:
             self.last_side = math.copysign(1.0, error)
 
         dt = 0.0 if self.prev_time is None else max(0.0, now - self.prev_time)
-        
+
         if dt > 0.0:
             self.integral = clamp(
                 self.integral + params["ki"] * error * dt,
@@ -274,16 +286,21 @@ class PidMissionCore:
             )
             raw_d = (error - self.prev_error) / dt if self.prev_error is not None else 0.0
             self.d_term = self.d_filter * self.d_term + (1.0 - self.d_filter) * raw_d
-        
+
         self.prev_error = error
         self.prev_time = now
 
-        demand = params["kp"] * error + self.integral + params["kd"] * self.d_term
-        
+        # Soft quadratic error shaping: calm near center, full authority on curves
+        ae = abs(error)
+        ec = clamp(self.error_curve, 0.0, 1.0)
+        e_shaped = math.copysign((1.0 - ec) * ae + ec * ae * ae, error)
+
+        demand = params["kp"] * e_shaped + self.integral + params["kd"] * self.d_term - self.k_gyro * odom_w
+
         if self.steering_deadband > 0.0:
             demand = math.copysign(max(0.0, abs(demand) - self.steering_deadband), demand)
         tau = params["steering_tau"]
-        
+
         if dt > 0.0 and tau > 0.0:
             self.steering += (demand - self.steering) * dt / (tau + dt)
         else:
@@ -291,9 +308,9 @@ class PidMissionCore:
 
         linear = max(
             params["min_speed"],
-            params["base_speed"] * (1.0 - params["slow_gain"] * min(abs(error), 1.0)),
+            params["base_speed"] * (1.0 - params["slow_gain"] * min(ae, 1.0)),
         )
-        
+
         if speed_cap is not None:
             linear = min(linear, max(params["min_speed"], speed_cap))
         return self._apply_limits(
@@ -307,16 +324,44 @@ class PidMissionCore:
     def _heading_hold(self, target_yaw, odom_yaw, odom_w, speed, max_angular=None):
         err = wrap(target_yaw - odom_yaw)
         max_w = max_angular if max_angular is not None else self.max_angular
-        w = clamp(4.5 * err - 0.14 * odom_w, -max_w, max_w)
+        w = clamp(4.5 * err - 0.16 * odom_w, -max_w, max_w)
         return self._apply_limits(speed, w, max_w, self.lateral_limit, self.wheel_speed)
 
-    def _in_place_turn(self, rem_angle, odom_w, max_spin):
-        spin = math.copysign(
-            min(max_spin, math.sqrt(0.95 * self.angular_accel * abs(rem_angle)), 4.5 * abs(rem_angle)),
-            rem_angle,
+    def _in_place_turn(self, rem_angle, odom_w, max_spin, blend_v=0.0):
+        mag = abs(rem_angle)
+        spin_mag = min(
+            max_spin,
+            math.sqrt(0.90 * self.angular_accel * mag),
+            max_spin * math.tanh(mag / 0.30) + 0.35 * mag,
         )
-        w = clamp(spin - 0.18 * odom_w, -max_spin, max_spin)
+        w = clamp(math.copysign(spin_mag, rem_angle) - 0.18 * odom_w, -max_spin, max_spin)
+        if blend_v > 0.0:
+            v = blend_v * (0.45 + 0.55 * min(1.0, mag / 0.6))
+            return self._apply_limits(v, w, max_spin, self.lateral_limit, self.wheel_speed)
         return 0.0, w
+
+    def _shape_output(self, now, v_cmd, w_cmd):
+        if self.finished:
+            self.out_v = 0.0
+            self.out_w = 0.0
+            self.prev_shape_time = now
+            return 0.0, 0.0
+        if self.prev_shape_time is None:
+            self.prev_shape_time = now
+            return self.out_v, self.out_w
+        dt = clamp(now - self.prev_shape_time, 0.0, 0.1)
+        self.prev_shape_time = now
+        if dt <= 0.0:
+            return self.out_v, self.out_w
+        alpha_v = dt / (self.v_tau + dt) if self.v_tau > 0.0 else 1.0
+        alpha_w = dt / (self.w_tau + dt) if self.w_tau > 0.0 else 1.0
+        v_filt = self.out_v + (float(v_cmd) - self.out_v) * alpha_v
+        w_filt = self.out_w + (float(w_cmd) - self.out_w) * alpha_w
+        dv = clamp(v_filt - self.out_v, -self.max_lin_accel * dt, self.max_lin_accel * dt)
+        dw = clamp(w_filt - self.out_w, -self.max_ang_accel * dt, self.max_ang_accel * dt)
+        self.out_v += dv
+        self.out_w += dw
+        return self.out_v, self.out_w
 
     def _read_ir(self, ir_values, mode):
         if ir_values is None or len(ir_values) != CHANNEL_COUNT:
@@ -345,6 +390,7 @@ class PidMissionCore:
             self.yaw_ref = odom_yaw
             self.prev_odom_yaw = odom_yaw
             self.hold_yaw = odom_yaw
+            self.prev_shape_time = now
             
             if self.mission_mode:
                 self._enter_step(0, now, odom_dist, odom_yaw)
@@ -354,28 +400,36 @@ class PidMissionCore:
         self.step_yaw_accum += dyaw
 
         if not self.mission_mode:
-            return self._step_reactive(now, ir_values, odom_yaw, odom_w, line_pos_fallback)
+            v_cmd, w_cmd = self._step_reactive(now, ir_values, odom_yaw, odom_w, line_pos_fallback)
+            return self._shape_output(now, v_cmd, w_cmd)
 
-        if self.finished or self.step_index >= len(self.steps):
-            self.last_mode = "finished"
-            return 0.0, 0.0
+        v_cmd, w_cmd = 0.0, 0.0
+        for _ in range(4):
+            if self.finished or self.step_index >= len(self.steps):
+                self.last_mode = "finished"
+                return self._shape_output(now, 0.0, 0.0)
 
-        step = self.steps[self.step_index]
-        action = step.get("action", "pid")
-        step_dist = max(0.0, odom_dist - self.step_start_dist)
+            step = self.steps[self.step_index]
+            action = step.get("action", "pid")
+            step_dist = max(0.0, odom_dist - self.step_start_dist)
 
-        if action == "stop":
-            self.finished = True
-            self.last_mode = "finished"
-            return 0.0, 0.0
+            if action == "stop":
+                self.finished = True
+                self.last_mode = "finished"
+                return self._shape_output(now, 0.0, 0.0)
 
-        if action == "turn":
-            return self._step_turn(step, now, ir_values, odom_dist, odom_yaw, odom_w)
+            if action == "turn":
+                res = self._step_turn(step, now, ir_values, odom_dist, odom_yaw, odom_w)
+            elif action == "straight":
+                res = self._step_straight(step, now, ir_values, odom_dist, odom_yaw, odom_w, step_dist)
+            else:
+                res = self._step_pid(step, now, ir_values, odom_dist, odom_yaw, odom_w, step_dist)
 
-        if action == "straight":
-            return self._step_straight(step, now, ir_values, odom_dist, odom_yaw, odom_w, step_dist)
+            if res is not None:
+                v_cmd, w_cmd = res
+                break
 
-        return self._step_pid(step, now, ir_values, odom_dist, odom_yaw, odom_w, step_dist)
+        return self._shape_output(now, v_cmd, w_cmd)
 
     def _step_reactive(self, now, ir_values, odom_yaw, odom_w, line_pos_fallback):
         params = self._step_params({})
@@ -394,20 +448,22 @@ class PidMissionCore:
                 self.integral = 0.0
                 self.prev_error = None
             if now - self.lost_since <= self.lost_timeout:
-                w = math.copysign(self.lost_turn_speed, self.last_side)
+                w = clamp(math.copysign(self.lost_turn_speed, self.last_side) - 0.14 * odom_w,
+                          -self.max_angular, self.max_angular)
                 return 0.0, w
             return 0.0, 0.0
 
         self.lost_since = None
         self.prev_y = y_pos
         self.last_mode = "pid"
-        return self._pid_follow(now, y_pos, params)
+        return self._pid_follow(now, y_pos, params, odom_w=odom_w)
 
     def _step_turn(self, step, now, ir_values, odom_dist, odom_yaw, odom_w):
         self.last_mode = "turn"
         max_spin = float(step.get("spin", self.max_angular))
         tol = math.radians(float(step.get("tol_deg", 3.5)))
         min_turn = math.radians(float(step.get("min_turn_deg", 0.0)))
+        blend_v = float(step.get("blend_v", 0.0))
         turned = self.turn_dir * self.step_yaw_accum
         rem_mag = self.turn_total_rad - turned
 
@@ -420,13 +476,13 @@ class PidMissionCore:
             if clusters and any(c["start"] <= hi_ch and c["end"] >= lo_ch for c in clusters):
                 self.prev_y = select_line_position(clusters, step.get("bias", "center"), 0.0)
                 self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-                return 0.0, 0.0
+                return None
 
-        if abs(rem_mag) <= tol and abs(odom_w) <= 1.2:
+        if abs(rem_mag) <= tol and (blend_v > 0.0 or abs(odom_w) <= 1.4):
             self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-            return 0.0, 0.0
+            return None
 
-        return self._in_place_turn(self.turn_dir * rem_mag, odom_w, max_spin)
+        return self._in_place_turn(self.turn_dir * rem_mag, odom_w, max_spin, blend_v=blend_v)
 
     def _step_straight(self, step, now, ir_values, odom_dist, odom_yaw, odom_w, step_dist):
         self.last_mode = "straight"
@@ -443,12 +499,12 @@ class PidMissionCore:
             if clusters:
                 self.prev_y = select_line_position(clusters, step.get("bias", "center"), 0.0)
                 self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-                return 0.0, 0.0
+                return None
 
         rem = target_dist - step_dist
         if rem <= 0.005:
             self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-            return 0.0, 0.0
+            return None
 
         v = min(speed, math.sqrt(exit_speed * exit_speed + 2.0 * brake * max(0.0, rem)))
         if speed < 0.0:
@@ -471,7 +527,7 @@ class PidMissionCore:
                 if "sync_heading_deg" in step and self.aligned_yaw is not None and self.aligned_ticks >= 3:
                     self.yaw_ref = wrap(self.aligned_yaw - math.radians(float(step["sync_heading_deg"])))
                 self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-                return 0.0, 0.0
+                return None
             self.last_mode = "post_advance"
             adv_speed = float(step.get("post_advance_speed", 0.25))
             exit_speed = float(step.get("exit_speed", 0.04))
@@ -479,7 +535,7 @@ class PidMissionCore:
             if step.get("post_advance_pid", False) and clusters:
                 y_pos = select_line_position(clusters, bias, self.prev_y)
                 self.prev_y = y_pos
-                return self._pid_follow(now, y_pos, params, speed_cap=v)
+                return self._pid_follow(now, y_pos, params, odom_w=odom_w, speed_cap=v)
             return self._heading_hold(self.hold_yaw, odom_yaw, odom_w, v)
 
         until = step.get("until", "dist")
@@ -534,7 +590,7 @@ class PidMissionCore:
             if "sync_heading_deg" in step and self.aligned_yaw is not None and self.aligned_ticks >= 3:
                 self.yaw_ref = wrap(self.aligned_yaw - math.radians(float(step["sync_heading_deg"])))
             self._enter_step(self.step_index + 1, now, odom_dist, odom_yaw)
-            return 0.0, 0.0
+            return None
 
         speed_cap = None
         brake_at = step.get("brake_at_m")
@@ -558,7 +614,7 @@ class PidMissionCore:
                     self.aligned_yaw = wrap(self.aligned_yaw + 0.35 * wrap(odom_yaw - self.aligned_yaw))
                 self.aligned_ticks += 1
             self.last_mode = "pid"
-            return self._pid_follow(now, y_pos, params, speed_cap=speed_cap)
+            return self._pid_follow(now, y_pos, params, odom_w=odom_w, speed_cap=speed_cap)
 
         gap_coast_m = float(step.get("gap_coast_m", 0.0))
         if gap_coast_m > 0.0:
@@ -592,7 +648,7 @@ class LinePid(Node):
 
         p = self.declare_parameter
         self.enabled = bool(p("start_enabled", False).value)
-        kp = float(p("kp", 3.5).value)
+        kp = float(p("kp", 3.2).value)
         ki = float(p("ki", 0.0).value)
         kd = float(p("kd", 0.05).value)
         self.gains = (kp, ki, kd)
@@ -607,22 +663,29 @@ class LinePid(Node):
             "ki": ki,
             "kd": kd,
             "integral_limit": float(p("integral_limit", 0.5).value),
-            "d_filter": float(p("d_filter", 0.78).value),
+            "d_filter": float(p("d_filter", 0.80).value),
+            "k_gyro": float(p("k_gyro", 0.12).value),
+            "error_curve": float(p("error_curve", 0.35).value),
             "half_span": float(p("half_span", HALF_SPAN).value),
             "base_speed": float(p("base_speed", 0.80).value),
-            "min_speed": float(p("min_speed", 0.035).value),
-            "slow_gain": float(p("slow_gain", 0.92).value),
+            "min_speed": float(p("min_speed", 0.04).value),
+            "slow_gain": float(p("slow_gain", 0.88).value),
             "max_angular": float(p("max_angular", 5.0).value),
             "angular_accel": float(p("angular_accel", 12.0).value),
             "brake_decel": float(p("brake_decel", 1.10).value),
-            "steering_tau": float(p("steering_tau", 0.060).value),
-            "steering_deadband": float(p("steering_deadband", 0.012).value),
-            "lateral_limit": float(p("lateral_limit", 0.98).value),
+            "steering_tau": float(p("steering_tau", 0.070).value),
+            "steering_deadband": float(p("steering_deadband", 0.015).value),
+            "v_tau": float(p("v_tau", 0.070).value),
+            "w_tau": float(p("w_tau", 0.050).value),
+            "max_lin_accel": float(p("max_lin_accel", 1.40).value),
+            "max_ang_accel": float(p("max_ang_accel", 9.0).value),
+            "lateral_limit": float(p("lateral_limit", 0.92).value),
             "wheel_speed": float(p("wheel_speed", 1.25).value),
             "wheel_separation": float(p("wheel_separation", 0.140).value),
             "lost_timeout": float(p("lost_timeout", 2.5).value),
             "lost_turn_speed": float(p("lost_turn_speed", 3.5).value),
         }
+        control_rate = max(10.0, float(p("control_rate", 60.0).value))
 
         plan_file = str(p("plan_file", "").value).strip()
         plan_data = None
@@ -655,7 +718,7 @@ class LinePid(Node):
         self.create_subscription(Odometry, "/odom", self.on_odom, 10)
         self.create_subscription(Imu, "/imu", self.on_imu, 20)
         self.create_subscription(Bool, "/line_follow_enable", self.on_enable, 10)
-        self.create_timer(1.0 / 30.0, self.control_tick)
+        self.create_timer(1.0 / control_rate, self.control_tick)
 
         mode_str = f"mission ({len(self.core.steps)} steps)" if self.core.mission_mode else "reactive"
         self.get_logger().info(
@@ -707,7 +770,14 @@ class LinePid(Node):
         wz = float(msg.angular_velocity.z)
         if not math.isfinite(wz):
             return
-        if self.prev_imu_time is not None and stamp > self.prev_imu_time:
+        q = msg.orientation
+        if all(math.isfinite(float(v)) for v in (q.x, q.y, q.z, q.w)):
+            q_norm = math.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
+        else:
+            q_norm = 0.0
+        if q_norm > 0.5:
+            self.gyro_yaw = yaw_from_quaternion(q)
+        elif self.prev_imu_time is not None and stamp > self.prev_imu_time:
             dt = stamp - self.prev_imu_time
             if dt < 0.2:
                 self.gyro_yaw = wrap(self.gyro_yaw + 0.5 * (self.prev_gyro_w + wz) * dt)
