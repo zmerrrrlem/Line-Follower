@@ -93,7 +93,6 @@ def generate_launch_description():
     sensor_file = os.path.join(scripts_dir, 'line_sensor_node.py')
     reflectance_file = os.path.join(scripts_dir, 'reflectance_model.py')
     pid_file = os.path.join(scripts_dir, 'line_pid.py')
-    time_attack_file = os.path.join(scripts_dir, 'time_attack.py')
     turn_file = os.path.join(scripts_dir, 'turn_node.py')
     mux_config = os.path.join(config_dir, 'twist_mux.yaml')
     pid_config = os.path.join(config_dir, 'line_pid.yaml')
@@ -127,7 +126,7 @@ def generate_launch_description():
         raise FileNotFoundError(f'URDF not found: {urdf_file}')
     if not os.path.isdir(os.path.join(robot_dir, 'meshes')):
         raise FileNotFoundError(f'meshes/ folder not found in: {robot_dir}')
-    for required in (sensor_file, reflectance_file, pid_file, time_attack_file, turn_file, mux_config, pid_config):
+    for required in (sensor_file, reflectance_file, pid_file, turn_file, mux_config, pid_config):
         if not os.path.isfile(required):
             raise FileNotFoundError(f'Missing file: {required}')
     if not os.path.isfile(default_world):
@@ -171,19 +170,8 @@ def generate_launch_description():
                               description='Line polarity for IR sensor: dark or bright'),
         DeclareLaunchArgument('line_pid', default_value='true',
                               description='Start line-following controller (waits for /line_follow_enable)'),
-        DeclareLaunchArgument('controller', default_value='pid',
-                              choices=['pid', 'time_attack'],
-                              description='Controller mode: pid (pure 16-IR + odom PID) or time_attack'),
         DeclareLaunchArgument('plan_file', default_value=default_plan,
                               description='Mission plan YAML for line_pid.py (empty string = reactive PID)'),
-        DeclareLaunchArgument('pace', default_value='sprint',
-                              choices=['stabil', 'cepat', 'sprint'],
-                              description='Time Attack speed profile (stabil, cepat, sprint)'),
-        DeclareLaunchArgument('coil', default_value='lurus',
-                              choices=['lurus', 'pola'],
-                              description='Time Attack coil route mode (lurus or pola)'),
-        DeclareLaunchArgument('countdown_sec', default_value='0.0',
-                              description='Optional countdown seconds after /line_follow_enable true'),
         DeclareLaunchArgument('turn_node', default_value='true',
                               description='Start turn_node.py (silent until /turn_deg)'),
         DeclareLaunchArgument('headless', default_value='false',
@@ -286,29 +274,9 @@ def generate_launch_description():
             '-p', ['plan_file:=', LaunchConfiguration('plan_file')],
         ],
         output='screen',
-        condition=IfCondition(PythonExpression([
-            "'", LaunchConfiguration('line_pid'), "' == 'true' and '",
-            LaunchConfiguration('controller'), "' == 'pid'",
-        ])),
+        condition=IfCondition(LaunchConfiguration('line_pid')),
     )
-    time_attack_node = ExecuteProcess(
-        cmd=[
-            'python3', time_attack_file, '--ros-args',
-            '-p', 'use_sim_time:=true',
-            '-p', ['pace:=', LaunchConfiguration('pace')],
-            '-p', ['coil:=', LaunchConfiguration('coil')],
-            '-p', ['world_name:=', LaunchConfiguration('world_name')],
-            '-p', ['robot_name:=', LaunchConfiguration('robot_name')],
-            '-p', ['countdown_sec:=', LaunchConfiguration('countdown_sec')],
-            '-p', 'auto_start:=false',
-        ],
-        output='screen',
-        condition=IfCondition(PythonExpression([
-            "'", LaunchConfiguration('line_pid'), "' == 'true' and '",
-            LaunchConfiguration('controller'), "' == 'time_attack'",
-        ])),
-    )
-    delayed_behaviours = TimerAction(period=8.0, actions=[turn_node, line_pid, time_attack_node])
+    delayed_behaviours = TimerAction(period=8.0, actions=[turn_node, line_pid])
 
     # ------------------------------------------------------------------
     # Line sensor array: 16 virtual IR channels -> /line_sensors, /ir_reflectance,
