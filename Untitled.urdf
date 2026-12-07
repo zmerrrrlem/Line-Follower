@@ -271,6 +271,22 @@
     <gazebo reference="body_link">
         <mu1>0.0</mu1>
         <mu2>0.0</mu2>
+        <!-- Onboard 6-axis MEMS IMU (gyroscope rate for heading integration; no world pose) -->
+        <sensor name="imu_sensor" type="imu">
+            <always_on>true</always_on>
+            <update_rate>100</update_rate>
+            <topic>imu</topic>
+            <imu>
+                <angular_velocity>
+                    <z>
+                        <noise type="gaussian">
+                            <mean>0.0</mean>
+                            <stddev>0.0005</stddev>
+                        </noise>
+                    </z>
+                </angular_velocity>
+            </imu>
+        </sensor>
     </gazebo>
     <gazebo reference="right_wheel_1">
         <mu1>1.0</mu1>
@@ -559,37 +575,9 @@
     </joint>
 
     <!-- ===================== LINE SENSOR ARRAY ===================== -->
-    <!-- Virtual line sensor: a small camera looking straight down at the floor just
-         in front of the sensor bar. The node line_sensor_node.py reads this image
-         and turns it into an N-element reflectance array (like a QTR sensor bar).
-         Camera frame: x = down, image up = +x (front), image left = +y (robot left).
-         Footprint on the floor is ~80 mm wide for the baseline camera controller. -->
-    <link name="camera_link" />
-    <joint name="camera_joint" type="fixed">
-        <parent link="base_link" />
-        <child link="camera_link" />
-        <origin xyz="0.178 0 0.0372" rpy="0 1.5707963268 0" />
-    </joint>
-
-    <gazebo reference="camera_link">
-        <sensor name="line_camera" type="camera">
-            <always_on>true</always_on>
-            <update_rate>60</update_rate>
-            <topic>line_camera/image</topic>
-            <camera>
-                <horizontal_fov>1.396</horizontal_fov>
-                <image>
-                    <width>160</width>
-                    <height>16</height>
-                    <format>R8G8B8</format>
-                </image>
-                <clip>
-                    <near>0.01</near>
-                    <far>0.5</far>
-                </clip>
-            </camera>
-        </sensor>
-    </gazebo>
+    <!-- 16 downward-facing virtual IR reflectance channels (ir_channel_01..16 above).
+         line_sensor_node.py + reflectance_model.py sample the arena floor texture
+         using the robot's bridged Gazebo pose (no camera sensor required). -->
 
     <!-- ===================== GAZEBO PLUGINS ===================== -->
     <gazebo>
@@ -600,8 +588,12 @@
             <right_joint>right_wheel_joint</right_joint>
             <wheel_separation>0.140</wheel_separation>
             <wheel_radius>0.0105</wheel_radius>
-            <max_linear_acceleration>1.0</max_linear_acceleration>
-            <max_angular_acceleration>3.0</max_angular_acceleration>
+            <max_linear_acceleration>1.48</max_linear_acceleration>
+            <max_angular_acceleration>12.0</max_angular_acceleration>
+            <min_linear_velocity>-0.80</min_linear_velocity>
+            <max_linear_velocity>0.80</max_linear_velocity>
+            <min_angular_velocity>-5.0</min_angular_velocity>
+            <max_angular_velocity>5.0</max_angular_velocity>
             <topic>cmd_vel</topic>
             <odom_topic>odom</odom_topic>
             <tf_topic>tf</tf_topic>

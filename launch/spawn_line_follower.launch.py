@@ -29,9 +29,11 @@ How it works:
   * The same URDF string is sent to Gazebo through the ros_gz_sim `create`
     node (Gazebo converts URDF -> SDF itself), so there is no intermediate
     .sdf file that can go stale or race with the spawn.
-  * /clock, /cmd_vel, /odom, /joint_states, /tf and the line camera image are
-    bridged between Gazebo and ROS.
-  * line_sensor_node.py turns the camera image into /line_sensors and /line_position.
+  * /clock, /cmd_vel, /odom, /joint_states, /tf and /world/<world>/dynamic_pose/info
+    are bridged between Gazebo and ROS.
+  * line_sensor_node.py samples the arena floor texture across the 16 virtual IR
+    channel positions (reflectance_model.py) and publishes /line_sensors,
+    /ir_reflectance, /line_position, /krpy_ir/pose, and /krpy_ir/state.
   * Velocity sources never publish to /cmd_vel directly. twist_mux chooses one:
         /cmd_vel_turn   (turn_node.py,   priority 100, only while turning)
         /cmd_vel_manual (teleop,         priority  50)
@@ -75,7 +77,7 @@ from launch.actions import (
 )
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, TextSubstitution
+from launch.substitutions import LaunchConfiguration, PythonExpression, TextSubstitution
 from launch_ros.actions import Node
 
 
@@ -89,10 +91,13 @@ def generate_launch_description():
     scripts_dir = os.path.join(robot_dir, 'scripts')
     config_dir = os.path.join(robot_dir, 'config')
     sensor_file = os.path.join(scripts_dir, 'line_sensor_node.py')
+    reflectance_file = os.path.join(scripts_dir, 'reflectance_model.py')
     pid_file = os.path.join(scripts_dir, 'line_pid.py')
+    time_attack_file = os.path.join(scripts_dir, 'time_attack.py')
     turn_file = os.path.join(scripts_dir, 'turn_node.py')
     mux_config = os.path.join(config_dir, 'twist_mux.yaml')
     pid_config = os.path.join(config_dir, 'line_pid.yaml')
+    default_plan = os.path.join(config_dir, 'krpy_pid_plan.yaml')
     worlds_dir = os.path.join(robot_dir, 'worlds')
     arena_dir = os.path.join(worlds_dir, 'Arena_KRPY_Separuh')
     arena_assets_dir = os.path.join(arena_dir, 'assets')
@@ -100,6 +105,7 @@ def generate_launch_description():
     # On the host this is /home/zmerrr/Line-Follower/worlds/Arena_KRPY_Separuh/arena_krpy_merah.sdf;
     # in the container it follows wherever the project is mounted.
     default_world = os.path.join(arena_dir, 'arena_krpy_merah.sdf')
+    default_texture = os.path.join(arena_assets_dir, 'arena_track.png')
 
     # Let Gazebo find the arena mesh/texture (and anything else in worlds/).
     # GZ_SIM_RESOURCE_PATH is used by Gazebo Harmonic; IGN_GAZEBO_RESOURCE_PATH
@@ -121,11 +127,13 @@ def generate_launch_description():
         raise FileNotFoundError(f'URDF not found: {urdf_file}')
     if not os.path.isdir(os.path.join(robot_dir, 'meshes')):
         raise FileNotFoundError(f'meshes/ folder not found in: {robot_dir}')
-    for required in (sensor_file, pid_file, turn_file, mux_config, pid_config):
+    for required in (sensor_file, reflectance_file, pid_file, time_attack_file, turn_file, mux_config, pid_config):
         if not os.path.isfile(required):
             raise FileNotFoundError(f'Missing file: {required}')
     if not os.path.isfile(default_world):
         raise FileNotFoundError(f'Default world not found: {default_world}')
+    if not os.path.isfile(default_texture):
+        raise FileNotFoundError(f'Default arena texture not found: {default_texture}')
 
     # Read the URDF and make the mesh paths absolute.
     with open(urdf_file, 'r') as f:
@@ -147,25 +155,51 @@ def generate_launch_description():
                               description='Name of the <world> element inside the world file'),
         DeclareLaunchArgument('robot_name', default_value='line_follower',
                               description='Name of the spawned robot entity'),
-        DeclareLaunchArgument('x', default_value='1.135', description='Spawn X position'),
-        DeclareLaunchArgument('y', default_value='1.541', description='Spawn Y position'),
+        DeclareLaunchArgument('x', default_value='1.2939', description='Spawn X position'),
+        DeclareLaunchArgument('y', default_value='1.5412', description='Spawn Y position'),
         DeclareLaunchArgument('z', default_value='0.02', description='Spawn Z position'),
         DeclareLaunchArgument('yaw', default_value='3.141593', description='Spawn yaw (rad)'),
         DeclareLaunchArgument('line_sensors', default_value='true',
-                              description='Start line_sensor_node.py (/line_sensors, /line_position)'),
+                              description='Start 16-channel virtual IR line_sensor_node.py'),
+        DeclareLaunchArgument('arena_texture', default_value=default_texture,
+                              description='Floor texture PNG sampled by virtual IR channels'),
+        DeclareLaunchArgument('floor_width', default_value='3.3',
+                              description='Arena floor width in metres (X span)'),
+        DeclareLaunchArgument('floor_height', default_value='4.4',
+                              description='Arena floor height in metres (Y span)'),
+        DeclareLaunchArgument('line_mode', default_value='dark',
+                              description='Line polarity for IR sensor: dark or bright'),
         DeclareLaunchArgument('line_pid', default_value='true',
-                              description='Start line_pid.py (waits for /line_follow_enable)'),
+                              description='Start line-following controller (waits for /line_follow_enable)'),
+        DeclareLaunchArgument('controller', default_value='pid',
+                              choices=['pid', 'time_attack'],
+                              description='Controller mode: pid (pure 16-IR + odom PID) or time_attack'),
+        DeclareLaunchArgument('plan_file', default_value=default_plan,
+                              description='Mission plan YAML for line_pid.py (empty string = reactive PID)'),
+        DeclareLaunchArgument('pace', default_value='sprint',
+                              choices=['stabil', 'cepat', 'sprint'],
+                              description='Time Attack speed profile (stabil, cepat, sprint)'),
+        DeclareLaunchArgument('coil', default_value='lurus',
+                              choices=['lurus', 'pola'],
+                              description='Time Attack coil route mode (lurus or pola)'),
+        DeclareLaunchArgument('countdown_sec', default_value='0.0',
+                              description='Optional countdown seconds after /line_follow_enable true'),
         DeclareLaunchArgument('turn_node', default_value='true',
                               description='Start turn_node.py (silent until /turn_deg)'),
+        DeclareLaunchArgument('headless', default_value='false',
+                              description='Run Gazebo server-only (-s) without GUI'),
     ]
 
     # ------------------------------------------------------------------
     # Gazebo Sim (-r = start running, -v 3 = info-level logging)
     # ------------------------------------------------------------------
+    gz_flags = PythonExpression([
+        "' -s -r -v 3' if '", LaunchConfiguration('headless'), "' == 'true' else ' -r -v 3'"
+    ])
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(gz_sim_launch),
         launch_arguments={
-            'gz_args': [LaunchConfiguration('world'), TextSubstitution(text=' -r -v 3')],
+            'gz_args': [LaunchConfiguration('world'), gz_flags],
         }.items(),
     )
 
@@ -194,9 +228,11 @@ def generate_launch_description():
             '/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock',
             '/cmd_vel@geometry_msgs/msg/Twist]ignition.msgs.Twist',
             '/odom@nav_msgs/msg/Odometry[ignition.msgs.Odometry',
+            '/imu@sensor_msgs/msg/Imu[ignition.msgs.IMU',
             '/joint_states@sensor_msgs/msg/JointState[ignition.msgs.Model',
             '/tf@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V',
-            '/line_camera/image@sensor_msgs/msg/Image[ignition.msgs.Image',
+            ['/world/', LaunchConfiguration('world_name'),
+             '/dynamic_pose/info@tf2_msgs/msg/TFMessage[ignition.msgs.Pose_V'],
         ],
     )
 
@@ -244,18 +280,52 @@ def generate_launch_description():
         condition=IfCondition(LaunchConfiguration('turn_node')),
     )
     line_pid = ExecuteProcess(
-        cmd=['python3', pid_file, '--ros-args', '--params-file', pid_config],
+        cmd=[
+            'python3', pid_file, '--ros-args',
+            '--params-file', pid_config,
+            '-p', ['plan_file:=', LaunchConfiguration('plan_file')],
+        ],
         output='screen',
-        condition=IfCondition(LaunchConfiguration('line_pid')),
+        condition=IfCondition(PythonExpression([
+            "'", LaunchConfiguration('line_pid'), "' == 'true' and '",
+            LaunchConfiguration('controller'), "' == 'pid'",
+        ])),
     )
-    delayed_behaviours = TimerAction(period=8.0, actions=[turn_node, line_pid])
+    time_attack_node = ExecuteProcess(
+        cmd=[
+            'python3', time_attack_file, '--ros-args',
+            '-p', 'use_sim_time:=true',
+            '-p', ['pace:=', LaunchConfiguration('pace')],
+            '-p', ['coil:=', LaunchConfiguration('coil')],
+            '-p', ['world_name:=', LaunchConfiguration('world_name')],
+            '-p', ['robot_name:=', LaunchConfiguration('robot_name')],
+            '-p', ['countdown_sec:=', LaunchConfiguration('countdown_sec')],
+            '-p', 'auto_start:=false',
+        ],
+        output='screen',
+        condition=IfCondition(PythonExpression([
+            "'", LaunchConfiguration('line_pid'), "' == 'true' and '",
+            LaunchConfiguration('controller'), "' == 'time_attack'",
+        ])),
+    )
+    delayed_behaviours = TimerAction(period=8.0, actions=[turn_node, line_pid, time_attack_node])
 
     # ------------------------------------------------------------------
-    # Line sensor array: camera image -> /line_sensors + /line_position
+    # Line sensor array: 16 virtual IR channels -> /line_sensors, /ir_reflectance,
+    # /line_position, /krpy_ir/pose, /krpy_ir/state
     # Disable with:  line_sensors:=false
     # ------------------------------------------------------------------
     line_sensor_node = ExecuteProcess(
-        cmd=['python3', sensor_file, '--ros-args', '-p', 'use_sim_time:=true'],
+        cmd=[
+            'python3', sensor_file, '--ros-args',
+            '-p', 'use_sim_time:=true',
+            '-p', ['arena_texture:=', LaunchConfiguration('arena_texture')],
+            '-p', ['floor_width:=', LaunchConfiguration('floor_width')],
+            '-p', ['floor_height:=', LaunchConfiguration('floor_height')],
+            '-p', ['robot_name:=', LaunchConfiguration('robot_name')],
+            '-p', ['pose_topic:=/world/', LaunchConfiguration('world_name'), '/dynamic_pose/info'],
+            '-p', ['line_mode:=', LaunchConfiguration('line_mode')],
+        ],
         output='screen',
         condition=IfCondition(LaunchConfiguration('line_sensors')),
     )

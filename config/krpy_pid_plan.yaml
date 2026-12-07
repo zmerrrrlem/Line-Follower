@@ -1,0 +1,714 @@
+# Pure Sensor (16-IR) + Wheel Odometry (/odom) PID Mission Plan
+# Target: KRPY Red Arena (arena_krpy_merah), coil:=lurus, 4/4 points, < 150 s
+#
+# Heading convention (heading_deg): relative to initial START heading (yaw_ref = 0 deg)
+#   0 deg   = -X (START direction, left on map)
+#   +90 deg = -Y (left turn from START, down on map)
+#   -90 deg = +Y (right turn from START, up on map)
+#   180 deg = +X (right on map)
+
+presets:
+  fast:
+    base_speed: 0.80
+    min_speed: 0.10
+    slow_gain: 0.78
+    kp: 3.3
+    ki: 0.0
+    kd: 0.05
+    steering_tau: 0.065
+  medium:
+    base_speed: 0.58
+    min_speed: 0.08
+    slow_gain: 0.84
+    kp: 3.6
+    ki: 0.0
+    kd: 0.055
+    steering_tau: 0.065
+  curve:
+    base_speed: 0.46
+    min_speed: 0.06
+    slow_gain: 0.86
+    kp: 3.9
+    ki: 0.0
+    kd: 0.06
+    steering_tau: 0.065
+  zigzag:
+    base_speed: 0.25
+    min_speed: 0.05
+    slow_gain: 0.88
+    kp: 3.8
+    ki: 0.0
+    kd: 0.07
+    lateral_limit: 0.65
+    steering_tau: 0.055
+  slow:
+    base_speed: 0.32
+    min_speed: 0.06
+    slow_gain: 0.85
+    kp: 3.7
+    ki: 0.0
+    kd: 0.055
+    steering_tau: 0.060
+
+steps:
+  # ==================== SECTOR 1: DIODE ====================
+  # Calibrate heading on the initial straight (cancels any start yaw offset!)
+  - name: "S1: start straight align"
+    action: pid
+    preset: medium
+    bias: center
+    until: dist
+    max_dist_m: 0.16
+    sync_heading_deg: 0.0
+  - name: "S1: diag 1"
+    action: pid
+    preset: medium
+    bias: center
+    until: junction
+    patterns: ["RIGHT_BRANCH", "T_OR_CROSS", "LOST"]
+    min_dist_m: 0.17
+    max_dist_m: 0.28
+    brake_at_m: 0.13
+    exit_speed: 0.10
+    post_advance_m: 0.095
+    post_advance_speed: 0.16
+  - name: "S1: turn right up bar 1"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: bar 1 up"
+    action: straight
+    dist_m: 0.096
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: -90.0
+  - name: "S1: turn left diag 2"
+    action: turn
+    heading_deg: -28.2
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: diag 2"
+    action: pid
+    preset: medium
+    bias: center
+    until: junction
+    patterns: ["LEFT_BRANCH", "T_OR_CROSS", "LOST"]
+    min_dist_m: 0.07
+    max_dist_m: 0.125
+    exit_speed: 0.10
+    post_advance_m: 0.095
+    post_advance_speed: 0.16
+  - name: "S1: turn left down bar 2"
+    action: turn
+    heading_deg: 90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: bar 2 down"
+    action: straight
+    dist_m: 0.092
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: 90.0
+  - name: "S1: turn right diag 3"
+    action: turn
+    heading_deg: 28.9
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: diag 3"
+    action: pid
+    preset: medium
+    bias: center
+    until: junction
+    patterns: ["RIGHT_BRANCH", "T_OR_CROSS", "LOST"]
+    min_dist_m: 0.07
+    max_dist_m: 0.125
+    exit_speed: 0.10
+    post_advance_m: 0.095
+    post_advance_speed: 0.16
+  - name: "S1: turn right up bar 3"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: bar 3 up"
+    action: straight
+    dist_m: 0.096
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: -90.0
+  - name: "S1: turn left diag 4"
+    action: turn
+    heading_deg: -28.6
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: diag 4"
+    action: pid
+    preset: medium
+    bias: center
+    until: junction
+    patterns: ["LEFT_BRANCH", "T_OR_CROSS", "LOST"]
+    min_dist_m: 0.07
+    max_dist_m: 0.125
+    exit_speed: 0.10
+    post_advance_m: 0.095
+    post_advance_speed: 0.16
+  - name: "S1: turn left down bar 4"
+    action: turn
+    heading_deg: 90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: bar 4 down"
+    action: straight
+    dist_m: 0.098
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: 90.0
+  - name: "S1: turn right to gate line"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.025
+  - name: "S1: straight to gate"
+    action: pid
+    preset: slow
+    bias: center
+    until: junction
+    patterns: ["T_OR_CROSS", "RIGHT_BRANCH", "LEFT_BRANCH"]
+    min_dist_m: 0.08
+    max_dist_m: 0.22
+    exit_speed: 0.10
+    post_advance_m: 0.110
+    post_advance_speed: 0.18
+
+  # ==================== SECTOR 2: GERBANG & TIKUNGAN LUAR ====================
+  - name: "S2: turn right up gate wall"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.045
+  - name: "S2: gate wall up to spur"
+    action: straight
+    dist_m: 0.080
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: -90.0
+  - name: "S2: turn right into spur"
+    action: turn
+    heading_deg: 180.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.040
+  - name: "S2: spur horizontal"
+    action: straight
+    dist_m: 0.082
+    speed: 0.35
+    exit_speed: 0.08
+    heading_deg: 180.0
+  - name: "S2: turn left to Gerbang dot"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: left
+    spin: 2.8
+  - name: "S2: touch Gerbang dot (reverse sweep)"
+    action: straight
+    dist_m: 0.040
+    speed: -0.20
+    exit_speed: 0.02
+    heading_deg: -90.0
+  - name: "S2: back to spur corner"
+    action: straight
+    dist_m: 0.035
+    speed: 0.20
+    exit_speed: 0.04
+    heading_deg: -90.0
+  - name: "S2: turn left back along spur"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.035
+  - name: "S2: spur return to gate wall"
+    action: straight
+    dist_m: 0.082
+    speed: 0.35
+    exit_speed: 0.10
+    heading_deg: 0.0
+  - name: "S2: turn right to gate top"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.040
+  - name: "S2: gate wall to top corner"
+    action: straight
+    dist_m: 0.025
+    speed: 0.25
+    exit_speed: 0.08
+    heading_deg: -90.0
+  - name: "S2: turn left onto gate top"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.050
+  # ONE single branch-selective 16-IR PID step (bias: right) navigates the ENTIRE
+  # AND gate + outer arc + notch + inner circle + exit arc + Tikungan luar + Capacitor!
+  - name: "S2+S3: gate + outer/inner circle to Tikungan luar"
+    action: pid
+    preset: curve
+    bias: right
+    until: dist
+    max_dist_m: 2.08
+    gap_coast_m: 0.12
+    coast_speed: 0.55
+    coast_heading_deg: 90.0
+  - name: "S3: Tikungan luar straight align"
+    action: pid
+    preset: slow
+    bias: center
+    until: dist
+    max_dist_m: 0.18
+  # Straight down through Capacitor + Coils (coil:=lurus) to touch Kumparan red dot (-1.107, -0.731)
+  - name: "S3: Capacitor + Coils straight to Kumparan dot"
+    action: straight
+    dist_m: 1.54
+    speed: 0.78
+    exit_speed: 0.08
+    heading_deg: 90.0
+  - name: "S3: U-turn at Kumparan"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.02
+  - name: "S3: Coils + Capacitor return straight"
+    action: straight
+    dist_m: 1.46
+    speed: 0.78
+    exit_speed: 0.22
+    heading_deg: -90.0
+  - name: "S3: find INSPIRE fork"
+    action: pid
+    preset: slow
+    bias: left
+    until: junction
+    patterns: ["RIGHT_BRANCH", "T_OR_CROSS"]
+    min_dist_m: 0.03
+    max_dist_m: 0.35
+    exit_speed: 0.14
+    post_advance_m: 0.22
+    post_advance_speed: 0.25
+  - name: "S3: turn right onto INSPIRE curve"
+    action: turn
+    heading_deg: 110.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S3: follow curve onto INSPIRE horizontal"
+    action: pid
+    preset: curve
+    bias: left
+    until: yaw
+    target_yaw_deg: 55.0
+    min_dist_m: 0.12
+    max_dist_m: 0.42
+
+  # ==================== SECTOR 4: INSPIRE & KOTAK-KOTAK ====================
+  - name: "S4: approach I junction"
+    action: pid
+    preset: slow
+    bias: center
+    until: junction
+    patterns: ["T_OR_CROSS", "LEFT_BRANCH"]
+    min_dist_m: 0.03
+    max_dist_m: 0.42
+    exit_speed: 0.12
+    post_advance_m: 0.120
+    post_advance_speed: 0.24
+  - name: "S4: turn left to INSPIRE I dot"
+    action: turn
+    heading_deg: -90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.045
+  - name: "S4: touch INSPIRE I red dot"
+    action: straight
+    dist_m: 0.050
+    speed: 0.30
+    exit_speed: 0.06
+    heading_deg: -90.0
+  - name: "S4: U-turn at INSPIRE I"
+    action: turn
+    heading_deg: 90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.02
+  - name: "S4: return to I junction"
+    action: straight
+    dist_m: 0.045
+    speed: 0.30
+    exit_speed: 0.10
+    heading_deg: 90.0
+  - name: "S4: turn left toward N"
+    action: turn
+    heading_deg: 180.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.045
+  # Follow N-S-P + INSPIRE checkpoint + I down to bottom of U (+0.59, +0.88)
+  - name: "S4: follow N-S-P + INSPIRE checkpoint"
+    action: pid
+    preset: curve
+    bias: left
+    until: dist
+    max_dist_m: 1.73
+  # Climb U right stem to R middle-bar junction at (+0.712, +0.981)
+  - name: "S4: climb U to R middle branch"
+    action: pid
+    preset: slow
+    bias: center
+    until: dist
+    max_dist_m: 0.20
+    exit_speed: 0.12
+  - name: "S4: turn right onto R middle bar"
+    action: turn
+    heading_deg: 180.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.06
+  - name: "S4: R middle bar"
+    action: straight
+    dist_m: 0.11
+    speed: 0.38
+    exit_speed: 0.14
+    heading_deg: 180.0
+  - name: "S4: turn down-right onto dashed R leg"
+    action: turn
+    heading_deg: 138.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.07
+  - name: "S4: cross dashed R leg to E bottom"
+    action: straight
+    dist_m: 0.24
+    speed: 0.45
+    exit_speed: 0.15
+    heading_deg: 138.0
+  - name: "S4: align E bottom"
+    action: turn
+    heading_deg: 180.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.07
+  # Follow E bottom + kotak-kotak + 6 right side to 6-2 top bar (+0.88, +0.38)
+  - name: "S4: follow E bottom + kotak-kotak"
+    action: pid
+    preset: curve
+    bias: right
+    until: dist
+    max_dist_m: 0.98
+    gap_coast_m: 0.45
+    coast_speed: 0.44
+    coast_heading_deg: 90.0
+    brake_at_m: 0.84
+    exit_speed: 0.16
+
+  # ==================== SECTOR 5: PUTARAN 1x (2-0-2-6) & HONEYCOMB ====================
+  # Align on 6-2 top bar (+0.88, +0.38) facing -X (heading 0 deg).
+  - name: "S5: align onto 6-2 top bar"
+    action: turn
+    heading_deg: 0.0
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S5: cross 6-2 top bar"
+    action: straight
+    dist_m: 0.50
+    speed: 0.65
+    exit_speed: 0.14
+    heading_deg: 0.0
+  - name: "S5: turn down 2 left leg"
+    action: turn
+    heading_deg: 90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.06
+  - name: "S5: descend 2 left leg"
+    action: straight
+    dist_m: 0.105
+    speed: 0.40
+    exit_speed: 0.12
+    heading_deg: 90.0
+  - name: "S5: turn right toward 0 circle"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.06
+  - name: "S5: enter bottom of 0 circle"
+    action: straight
+    dist_m: 0.23
+    speed: 0.50
+    exit_speed: 0.30
+    heading_deg: 0.0
+  - name: "S5: 1x clockwise lap around 0 circle"
+    action: pid
+    preset: curve
+    bias: right
+    until: yaw
+    target_yaw_deg: 315.0
+    min_dist_m: 0.72
+    max_dist_m: 1.35
+  - name: "S5: exit 0 circle onto left-2 bar"
+    action: pid
+    preset: curve
+    bias: left
+    until: dist
+    max_dist_m: 0.42
+    brake_at_m: 0.34
+    exit_speed: 0.24
+  - name: "S5: left-2 bar around top-left corner"
+    action: pid
+    preset: slow
+    bias: left
+    until: yaw
+    target_yaw_deg: 65.0
+    min_dist_m: 0.08
+    max_dist_m: 0.40
+  - name: "S5: turn down left-2 leg"
+    action: turn
+    heading_deg: 90.0
+    spin: 2.8
+    blend_v: 0.055
+  - name: "S5: descend left-2 leg"
+    action: straight
+    dist_m: 0.085
+    speed: 0.40
+    exit_speed: 0.12
+    heading_deg: 90.0
+  - name: "S5: turn right onto dashed drop bridge"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: right
+    spin: 2.8
+    blend_v: 0.055
+  - name: "S5: cross dashed bridge to drop"
+    action: straight
+    dist_m: 0.185
+    speed: 0.45
+    exit_speed: 0.12
+    heading_deg: 0.0
+  - name: "S5: turn down dashed drop"
+    action: turn
+    heading_deg: 90.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.055
+  - name: "S5: descend dashed drop to honeycomb"
+    action: straight
+    dist_m: 0.32
+    speed: 0.50
+    exit_speed: 0.14
+    heading_deg: 90.0
+  - name: "S5: align onto honeycomb entry"
+    action: turn
+    heading_deg: 180.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.06
+  - name: "S5: cross honeycomb to black-box stem"
+    action: straight
+    dist_m: 0.24
+    speed: 0.45
+    exit_speed: 0.20
+    heading_deg: 180.0
+  - name: "S5+S6: black-box entry stem into white zigzag"
+    action: pid
+    preset: slow
+    bias: center
+    until: inverted
+    min_dist_m: 0.05
+    max_dist_m: 0.55
+    dark_min: 10
+    confirm_ticks: 2
+
+  # ==================== SECTOR 6: GARIS PUTIH (WHITE ZIGZAG) ====================
+  - name: "S6: align into white zigzag"
+    action: turn
+    heading_deg: 180.0
+    spin: 2.8
+    blend_v: 0.08
+  # Move all 16 IR channels (incl. rear wings at +83mm) completely inside the black box!
+  - name: "S6: enter black box fully"
+    action: straight
+    dist_m: 0.12
+    speed: 0.35
+    exit_speed: 0.25
+    heading_deg: 180.0
+  - name: "S6: white zigzag (bright mode)"
+    action: pid
+    preset: zigzag
+    polarity: bright
+    bias: center
+    until: bright_exit
+    min_dist_m: 0.60
+    max_dist_m: 1.20
+    dark_max: 4
+    confirm_ticks: 2
+    gap_coast_m: 0.12
+    coast_speed: 0.32
+    coast_heading_deg: 180.0
+    post_advance_m: 0.06
+    post_advance_speed: 0.24
+  - name: "S6: align to Garis putih straight"
+    action: turn
+    heading_deg: 180.0
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S6: approach Garis putih red dot"
+    action: pid
+    preset: slow
+    polarity: dark
+    bias: center
+    until: lost
+    min_dist_m: 0.06
+    max_dist_m: 0.45
+    lost_hold_s: 0.03
+    post_advance_m: 0.015
+    post_advance_speed: 0.15
+  - name: "S6: U-turn at Garis putih"
+    action: turn
+    heading_deg: 0.0
+    turn_dir: left
+    spin: 2.8
+    blend_v: 0.02
+  - name: "S6: return to black box"
+    action: pid
+    preset: medium
+    polarity: dark
+    bias: center
+    until: inverted
+    min_dist_m: 0.10
+    max_dist_m: 0.40
+    dark_min: 10
+    confirm_ticks: 2
+  - name: "S6: align into return white zigzag"
+    action: turn
+    heading_deg: 0.0
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S6: enter return black box fully"
+    action: straight
+    dist_m: 0.12
+    speed: 0.35
+    exit_speed: 0.25
+    heading_deg: 0.0
+  - name: "S6: return white zigzag (bright mode)"
+    action: pid
+    preset: zigzag
+    polarity: bright
+    bias: center
+    until: bright_exit
+    min_dist_m: 0.60
+    max_dist_m: 1.20
+    dark_max: 4
+    confirm_ticks: 2
+    gap_coast_m: 0.12
+    coast_speed: 0.32
+    coast_heading_deg: 0.0
+    post_advance_m: 0.06
+    post_advance_speed: 0.24
+  - name: "S6: align out of black box"
+    action: turn
+    heading_deg: 0.0
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S6: exit stem re-center to honeycomb"
+    action: pid
+    preset: slow
+    polarity: dark
+    bias: center
+    until: junction
+    patterns: ["T_OR_CROSS", "LEFT_BRANCH", "RIGHT_BRANCH"]
+    min_dist_m: 0.08
+    max_dist_m: 0.36
+  - name: "S6: honeycomb bottom to Ground line"
+    action: pid
+    preset: curve
+    polarity: dark
+    bias: left
+    until: dist
+    max_dist_m: 0.52
+    brake_at_m: 0.40
+    exit_speed: 0.14
+
+  # ==================== SECTOR 7: GROUND & LINTASAN BAWAH ====================
+  - name: "S7: align down Ground + Resistor"
+    action: turn
+    heading_deg: 90.0
+    spin: 2.8
+    blend_v: 0.07
+  - name: "S7: straight across Ground + Resistor"
+    action: straight
+    dist_m: 1.07
+    speed: 0.75
+    exit_speed: 0.25
+    heading_deg: 90.0
+  - name: "S7: bottom-left + H-U-H to black road"
+    action: pid
+    preset: curve
+    bias: left
+    until: inverted
+    min_dist_m: 1.50
+    max_dist_m: 3.40
+    dark_min: 10
+    confirm_ticks: 2
+    gap_coast_m: 0.12
+    coast_speed: 0.40
+    exit_speed: 0.16
+
+  # ==================== SECTOR 8: JALAN & FINIS ====================
+  - name: "S8: align into black road"
+    action: turn
+    heading_deg: 180.0
+    spin: 2.8
+    blend_v: 0.08
+  - name: "S8: straight across dashed white road"
+    action: straight
+    dist_m: 0.845
+    speed: 0.75
+    exit_speed: 0.16
+    heading_deg: 180.0
+  - name: "S8: road exit turn up"
+    action: pid
+    preset: curve
+    bias: left
+    until: dist
+    max_dist_m: 0.28
+    gap_coast_m: 0.22
+    coast_speed: 0.35
+    coast_heading_deg: 180.0
+  - name: "S8: road exit + circle + enter FINISH box"
+    action: pid
+    preset: curve
+    bias: right
+    until: inverted
+    min_dist_m: 0.55
+    max_dist_m: 1.25
+    dark_min: 10
+    confirm_ticks: 2
+    gap_coast_m: 0.25
+    coast_speed: 0.40
+    post_advance_m: 0.16
+    post_advance_speed: 0.35
+  - name: "S8: stop at FINISH"
+    action: stop

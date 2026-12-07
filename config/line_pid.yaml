@@ -11,23 +11,36 @@ line_pid:
     use_sim_time: true
 
     start_enabled: false      # wait for /line_follow_enable before driving
+    plan_file: ""             # optional YAML mission plan (set by launch to krpy_pid_plan.yaml)
 
-    # PID gains (on the normalised error)
-    kp: 5.0
+    # PID gains (on normalised 16-IR error in [-1, +1])
+    kp: 3.2
     ki: 0.0
-    kd: 0.0
-    integral_limit: 0.5       # anti-windup: clamp of the integral term (output units)
-    d_filter: 0.3             # 0..1, smoothing of the derivative (higher = smoother, slower)
+    kd: 0.05
+    integral_limit: 0.5       # anti-windup clamp (output units)
+    d_filter: 0.80            # 0..1 smoothing of discrete IR derivative
+    k_gyro: 0.12              # MEMS gyro angular-rate damping gain
+    error_curve: 0.35         # quadratic small-error softening (0 = linear, 1 = quadratic)
 
-    # Normalisation: half the width of the sensor bar span = (n_sensors - 1) * spacing / 2
-    half_span: 0.03325        # 8 sensors, 9.5 mm spacing
+    # Normalisation: half the width of the 16-channel IR PCB span (ir_channel_01..16)
+    half_span: 0.0813         # 16 virtual IR channels, y in [-0.0813, +0.0813] m
 
-    # Speed
-    base_speed: 0.12          # m/s on a straight line
+    # Speed & smoothness shaping
+    base_speed: 0.80          # m/s on a straight line
     min_speed: 0.04           # m/s, lowest speed in a sharp curve
-    slow_gain: 0.6            # speed = base_speed * (1 - slow_gain * |error|)
-    max_angular: 2.5          # rad/s, limit of the PID output
+    slow_gain: 0.88           # speed = base_speed * (1 - slow_gain * |error|)
+    max_angular: 5.0          # rad/s, limit of the PID output
+    steering_tau: 0.070       # s, first-order filter on PID steering demand
+    steering_deadband: 0.015  # rad/s, suppress micro-twitch near line center
+    v_tau: 0.070              # s, low-pass smoothing on linear velocity output
+    w_tau: 0.050              # s, low-pass smoothing on angular velocity output
+    max_lin_accel: 1.40       # m/s^2, symmetric linear acceleration slew clamp
+    max_ang_accel: 9.0        # rad/s^2, symmetric angular acceleration slew clamp
+    lateral_limit: 0.92       # m/s^2, centripetal acceleration cap in curves
+    wheel_speed: 1.25         # m/s, max individual wheel rim speed
+    wheel_separation: 0.140   # m, distance between left and right wheels
+    control_rate: 60.0        # Hz, ROS 2 control loop frequency
 
     # Line lost (no sensor sees black)
-    lost_timeout: 1.0         # s of searching before the robot stops
-    lost_turn_speed: 0.6      # rad/s, spin toward the side where the line was last seen
+    lost_timeout: 2.5         # s of searching before the robot stops
+    lost_turn_speed: 3.5      # rad/s, spin toward the side where the line was last seen
