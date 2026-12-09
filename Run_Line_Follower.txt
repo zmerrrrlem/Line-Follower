@@ -49,11 +49,17 @@ Start with some parts disabled (useful for debugging):
     ros2 launch "$LF/launch/spawn_line_follower.launch.py" turn_node:=false
     ros2 launch "$LF/launch/spawn_line_follower.launch.py" line_sensors:=false
 
-Use the alternative stadium track instead of the arena:
+Start in reactive PID mode (without the KRPY mission plan) or headless:
+
+    ros2 launch "$LF/launch/spawn_line_follower.launch.py" plan_file:=""
+    ros2 launch "$LF/launch/spawn_line_follower.launch.py" headless:=true
+
+Use the alternative stadium track (reactive PID mode) instead of the arena:
 
     ros2 launch "$LF/launch/spawn_line_follower.launch.py" \
       world:="$LF/worlds/line_track.sdf" world_name:=line_track \
-      x:=0.0 y:=-0.6 z:=0.02 yaw:=0.0
+      arena_texture:="$LF/worlds/track.png" floor_width:=4.0 floor_height:=4.0 \
+      plan_file:="" x:=0.0 y:=-0.6 z:=0.02 yaw:=0.0
 
 2. CHECK THAT EVERYTHING IS RUNNING
 --------------------------------------------------------------------------------
@@ -64,12 +70,14 @@ In a second terminal (with ROS sourced):
 
     ros2 topic list
     # expected: /cmd_vel /cmd_vel_line /cmd_vel_turn /cmd_vel_manual
-    #           /odom /joint_states /tf /clock
-    #           /line_camera/image /line_sensors /line_position
+    #           /odom /imu /joint_states /tf /clock
+    #           /line_sensors /ir_reflectance /line_position
+    #           /krpy_ir/state /krpy_ir/pose /ir_pattern /line_pid/status
 
-    ros2 topic hz /line_camera/image        # should publish continuously
-    ros2 topic echo /line_sensors --once    # 8 values: 1 = white, 0 = black
-    ros2 topic echo /line_position --once   # metres, or nan if the line is lost
+    ros2 topic hz /line_sensors             # should publish continuously (~30 Hz)
+    ros2 topic echo /line_sensors --once    # 16 values: 1.0 = white, 0.0 = black
+    ros2 topic echo /line_position --once   # metres, or nan if lost / ambiguous
+    ros2 topic echo /krpy_ir/state --once   # tracking / lost / ambiguous / out_of_range
     ros2 topic echo /odom --once            # odometry is publishing
 
 /line_position sign:
@@ -171,7 +179,9 @@ Put the robot back on the red START line before a new run.
 
 Humble / Fortress:
 
-ign service -s /world/arena_krpy_merah/set_pose       --reqtype ignition.msgs.Pose --reptype ignition.msgs.Boolean --timeout 3000       --req 'name: "line_follower", position: {x: 1.335, y: 1.541, z: 0.02}, orientation: {x: 0.0, y: 0.0, z: 1.0, w: 0.0}'
+ign service -s /world/arena_krpy_merah/set_pose \
+      --reqtype ignition.msgs.Pose --reptype ignition.msgs.Boolean --timeout 3000 \
+      --req 'name: "line_follower", position: {x: 1.2939, y: 1.5412, z: 0.02}, orientation: {x: 0.0, y: 0.0, z: 1.0, w: 0.0}'
 
 Jazzy / Harmonic: same command, but replace `ign` with `gz` and
 `ignition.msgs.Pose` / `ignition.msgs.Boolean` with
@@ -203,16 +213,19 @@ Inside Docker? From the HOST:
 
 9. PROJECT FILES
 --------------------------------------------------------------------------------
-    Untitled.urdf                      robot description + camera + drive plugins
+    Untitled.urdf                      robot description + 16 IR frames + IMU + diff-drive plugins
     meshes/                            STL models (body, wheels, fan, PCB, ...)
     launch/spawn_line_follower.launch.py  main launch file
     worlds/Arena_KRPY_Separuh/         default arena (3.3 x 4.4 m)
-    worlds/line_track.sdf              optional stadium track
+    worlds/line_track.sdf              optional stadium track (4.0 x 4.0 m)
     config/line_pid.yaml               PID gains and speeds
+    config/krpy_pid_plan.yaml          mission plan for the KRPY arena
     config/twist_mux.yaml              velocity priority and timeouts
-    scripts/line_sensor_node.py        camera image -> /line_sensors + /line_position
-    scripts/line_pid.py                PID line following -> /cmd_vel_line
+    scripts/reflectance_model.py       16-channel virtual IR reflectance & pattern model
+    scripts/line_sensor_node.py        Gazebo pose + floor texture -> /line_sensors + /line_position
+    scripts/line_pid.py                reactive & mission PID line following -> /cmd_vel_line
     scripts/turn_node.py               turn by angle -> /cmd_vel_turn
+    scripts/replay_pid.py              offline kinematic replay & evaluation script
     how2docker.txt                     Docker setup guide
 
 How velocity is chosen (twist_mux):
@@ -258,9 +271,13 @@ World not found / spawn fails with "service not found"
     -> world_name must match <world name="..."> inside the SDF file.
 
 /line_position is always nan
-    -> Check the camera:  ros2 run rqt_image_view rqt_image_view /line_camera/image
-    -> Press Play in Gazebo; server-only Gazebo does not render the camera.
-    -> Headless? Use xvfb-run (see how2docker.txt).
+    -> Check sensor state:  ros2 topic echo /krpy_ir/state --once
+    -> Check IR channels:   ros2 topic echo /line_sensors --once
+    -> Press Play in Gazebo so /world/<world_name>/dynamic_pose/info publishes.
+    -> If using a non-default world (e.g. line_track.sdf), pass matching
+       arena_texture, floor_width, floor_height, and plan_file:="".
+    -> Headless mode (headless:=true) works without a display because the
+       16-channel virtual IR sensor does not require camera rendering.
 
 Robot does not move
     -> ros2 topic echo /cmd_vel
