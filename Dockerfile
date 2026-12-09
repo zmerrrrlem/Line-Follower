@@ -10,8 +10,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-rqt-image-view \
       ros-${ROS_DISTRO}-teleop-twist-keyboard \
       python3-numpy \
+      python3-pil \
+      python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
-WORKDIR /home/zmerrr/Line-Follower
+WORKDIR Line-Follower
 CMD ["bash"]

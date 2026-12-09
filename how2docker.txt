@@ -84,11 +84,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ros-${ROS_DISTRO}-rqt-image-view \
       ros-${ROS_DISTRO}-teleop-twist-keyboard \
       python3-numpy \
+      python3-pil \
+      python3-yaml \
       mesa-utils \
     && rm -rf /var/lib/apt/lists/*
 
 RUN echo "source /opt/ros/${ROS_DISTRO}/setup.bash" >> /root/.bashrc
-WORKDIR /home/zmerrr/Line-Follower
+WORKDIR Line-Follower
 CMD ["bash"]
 EOF
 
@@ -99,7 +101,9 @@ What the packages do:
     ros-<distro>-twist-mux            picks turn / manual / line velocity
     ros-<distro>-rqt-image-view       view the line camera image
     ros-<distro>-teleop-twist-keyboard  optional keyboard driving
-    python3-numpy                     needed by line_sensor_node.py
+    python3-numpy                     needed by line_sensor_node.py & line_pid.py
+    python3-pil                       needed by reflectance_model.py (Pillow)
+    python3-yaml                      needed by line_pid.py & replay_pid.py
     mesa-utils                        glxinfo, for checking GPU acceleration
 
 
@@ -125,7 +129,7 @@ On the HOST:
 
     docker run -it --name line-follower \
       --shm-size=1g \
-      -v /home/zmerrr/Line-Follower:/home/zmerrr/Line-Follower \
+      -v "$PWD":/Line-Follower \
       -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
       -e DISPLAY="$DISPLAY" \
       --device /dev/dri \
@@ -157,7 +161,7 @@ You are now at a bash prompt INSIDE the container.
 Every new shell inside the container:
 
     source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
-    export LF=/home/zmerrr/Line-Follower
+    export LF=/Line-Follower
     cd "$LF"
 
 The image already sources ROS from /root/.bashrc, but running it explicitly is
@@ -215,7 +219,7 @@ On the HOST, open another terminal:
 Then inside it:
 
     source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
-    export LF=/home/zmerrr/Line-Follower
+    export LF=/Line-Follower
     cd "$LF"
 
 Use this terminal for ros2 topic/param commands while Gazebo keeps running in
@@ -234,7 +238,7 @@ On the HOST:
 Inside the container:
 
     source /opt/ros/humble/setup.bash        # or /opt/ros/jazzy/setup.bash
-    export LF=/home/zmerrr/Line-Follower
+    export LF=/Line-Follower
     cd "$LF"
     ros2 launch "$LF/launch/spawn_line_follower.launch.py"
 
@@ -242,7 +246,7 @@ Second terminal on the HOST:
 
     docker exec -it line-follower bash
     source /opt/ros/humble/setup.bash
-    export LF=/home/zmerrr/Line-Follower
+    export LF=/Line-Follower
     cd "$LF"
 
 
@@ -348,7 +352,7 @@ On the HOST:
 
     docker run -it --name line-follower \
       --shm-size=1g \
-      -v /home/zmerrr/Line-Follower:/home/zmerrr/Line-Follower \
+      -v "$PWD":/Line-Follower \
       -v /tmp/.X11-unix:/tmp/.X11-unix:rw \
       -e DISPLAY="$DISPLAY" \
       --device /dev/dri \
